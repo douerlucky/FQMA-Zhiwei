@@ -1,0 +1,209 @@
+{
+  "id": "RODI",
+  "name": "RODI 学术会议数据源",
+  "description": "面向论文、作者、会议和评审关系的异构学术会议数据集。",
+  "default_question": "Find all authors who published papers at the Benguela conference and return their surnames.",
+  "test_data_file": "QAsets/TOWrodi_query.json",
+  "prompt_profile": "RODI",
+  "ontology": {
+    "path": "ontology/ontology.owl",
+    "name": "RODI 学术会议本体",
+    "description": "论文、作者、会议与评审关系统一语义模型"
+  },
+  "databases": {
+    "neo4j": {
+      "engine": "Neo4j",
+      "database": "neo4j",
+      "display_name": "RODI Graph",
+      "connection": {
+        "uri_env": "FQMA_RODI_NEO4J_URI",
+        "user_env": "FQMA_RODI_NEO4J_USER",
+        "password_env": "FQMA_RODI_NEO4J_PASSWORD"
+      },
+      "native_schema": {
+        "labels": {
+          "Person": {
+            "identity": "ID",
+            "rdf_classes": [
+              "Person",
+              "Reviewer",
+              "Committee_member",
+              "Conference_contributor"
+            ],
+            "properties": {
+              "person_id": "ID",
+              "has_the_first_name": "first_name",
+              "has_the_last_name": "last_name"
+            }
+          },
+          "Paper": {
+            "identity": "ID",
+            "rdf_classes": [
+              "Paper"
+            ],
+            "properties": {
+              "paper_id": "ID",
+              "has_a_paper_title": "title"
+            }
+          },
+          "Conference": {
+            "identity": "ID",
+            "rdf_classes": [
+              "Conference_volume"
+            ],
+            "properties": {
+              "conference_id": "ID",
+              "has_a_name": "name",
+              "has_a_location": "location"
+            }
+          },
+          "Committee": {
+            "identity": "ID",
+            "rdf_classes": [
+              "Committee"
+            ],
+            "properties": {
+              "committee_id": "ID",
+              "has_a_name": "name"
+            }
+          }
+        },
+        "relationships": [
+          {
+            "types": [
+              "SUBMITTED_AT"
+            ],
+            "source_label": "Paper",
+            "target_label": "Conference",
+            "rdf_predicates": [
+              "is_submitted_at"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "AUTHORED"
+            ],
+            "source_label": "Person",
+            "target_label": "Paper",
+            "rdf_predicates": [
+              "contributes"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "AUTHORED"
+            ],
+            "source_label": "Person",
+            "target_label": "Paper",
+            "rdf_predicates": [
+              "has_authors"
+            ],
+            "direction": "backward"
+          },
+          {
+            "types": [
+              "MEMBER_OF"
+            ],
+            "source_label": "Person",
+            "target_label": "Committee",
+            "rdf_predicates": [
+              "was_a_member_of"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "MEMBER_OF"
+            ],
+            "source_label": "Person",
+            "target_label": "Committee",
+            "rdf_predicates": [
+              "has_members"
+            ],
+            "direction": "backward"
+          }
+        ]
+      }
+    },
+    "mysql_main": {
+      "engine": "MySQL",
+      "database": "rodiConference",
+      "display_name": "RODI Conference",
+      "bootstrap_dump": {
+        "format": "postgresql_plain_dump",
+        "source_name": "RODI conference_naive",
+        "api_url": "https://api.github.com/repos/chrpin/rodi/contents/data/conference_naive/dump.sql?ref=64ae74ba2b9d21e98733e0ddfbd3a1ffae73706a",
+        "sha256": "be63c235626758895f6d31be6825750aca36ceb5ec1f41902853b0c056430d25",
+        "license": "MIT",
+        "license_url": "https://github.com/chrpin/rodi/blob/64ae74ba2b9d21e98733e0ddfbd3a1ffae73706a/LICENSE",
+        "materializations": {
+          "Abstract": {
+            "base": {
+              "table": "Abstract",
+              "alias": "abstract"
+            },
+            "joins": [
+              {
+                "table": "Extended_abstract",
+                "alias": "extended",
+                "type": "left",
+                "base_column": "ID",
+                "foreign_column": "ID"
+              },
+              {
+                "table": "Conference_contribution",
+                "alias": "contribution",
+                "type": "left",
+                "base_column": "is_the_1th_part_of",
+                "foreign_column": "ID"
+              }
+            ],
+            "columns": [
+              {
+                "name": "ID",
+                "source": "abstract.ID"
+              },
+              {
+                "name": "has_text",
+                "source": "extended.has_text"
+              },
+              {
+                "name": "is_submitted_at",
+                "source": "contribution.is_submitted_at"
+              },
+              {
+                "name": "is_the_1th_part_of",
+                "source": "abstract.is_the_1th_part_of"
+              }
+            ]
+          }
+        }
+      },
+      "connection": {
+        "host_env": "FQMA_RODI_MYSQL_HOST",
+        "port_env": "FQMA_RODI_MYSQL_PORT",
+        "user_env": "FQMA_RODI_MYSQL_USER",
+        "password_env": "FQMA_RODI_MYSQL_PASSWORD"
+      },
+      "mappings": [
+        "mapping/mysql_main/rodi_mysql.ttl"
+      ]
+    },
+    "postgresql": {
+      "engine": "PostgreSQL",
+      "database": "rodiConference",
+      "display_name": "RODI Conference",
+      "connection": {
+        "host_env": "FQMA_RODI_POSTGRES_HOST",
+        "port_env": "FQMA_RODI_POSTGRES_PORT",
+        "user_env": "FQMA_RODI_POSTGRES_USER",
+        "password_env": "FQMA_RODI_POSTGRES_PASSWORD"
+      },
+      "mappings": [
+        "mapping/postgresql/rodi_postgre.ttl"
+      ]
+    }
+  }
+}

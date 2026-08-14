@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 72" fill="none">
+  <defs>
+    <linearGradient id="fqma-bg" x1="8" y1="5" x2="65" y2="69" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#547DFF"/>
+      <stop offset=".52" stop-color="#3266D5"/>
+      <stop offset="1" stop-color="#24479C"/>
+    </linearGradient>
+    <linearGradient id="fqma-accent" x1="42" y1="15" x2="54" y2="55" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#C5FFE3"/>
+      <stop offset="1" stop-color="#54E3BB"/>
+    </linearGradient>
+    <filter id="fqma-glow" x="0" y="0" width="72" height="72" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="2.2" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect x="3" y="3" width="66" height="66" rx="21" fill="url(#fqma-bg)"/>
+  <rect x="3.75" y="3.75" width="64.5" height="64.5" rx="20.25" stroke="white" stroke-opacity=".2" stroke-width="1.5"/>
+  <path d="M20 45.5 30.5 25l11 20.5M25.2 35.4h15.5M41.5 45.5l10.7-20.7" stroke="white" stroke-opacity=".92" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="20" cy="45.5" r="4.6" fill="white"/>
+  <circle cx="30.5" cy="25" r="4.6" fill="white"/>
+  <circle cx="41.5" cy="45.5" r="4.6" fill="white"/>
+  <circle cx="52.2" cy="24.8" r="5.4" fill="url(#fqma-accent)" filter="url(#fqma-glow)"/>
+  <circle cx="52.2" cy="24.8" r="1.5" fill="white"/>
+</svg>

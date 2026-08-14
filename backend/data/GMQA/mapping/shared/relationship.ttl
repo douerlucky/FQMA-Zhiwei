@@ -1,0 +1,260 @@
+@prefix rr: <http://www.w3.org/ns/r2rml#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix onto: <http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#> .
+
+# ===================================================================
+# 🔥 用户的实际数据模型
+# ===================================================================
+# has_expression_change_results_by_metabolite 表中：
+#   - relationship = microbiota_name (微生物名)
+#   - gene_symbol = 基因名
+#   - 虽然表名叫by_metabolite，但实际代谢物信息是隐含的（通过index关联）
+#   - 查询时只需要返回 gene_symbol 和 relationship (作为 microbiota_name)
+# ===================================================================
+# MySQL 默认的文本比较会忽略大小写，但基因符号的大小写本身可以表示不同
+# 的物种实体。R2RML 的 subject IRI 因而不能直接使用原始 gene_symbol：
+# Ontop 改写跨 Mapping 的连接时会把不同大小写的实体错误合并。所有关系
+# Mapping 改用 HEX(gene_symbol) 作为稳定、大小写保真的 IRI 键，仍将原始
+# gene_symbol 作为可展示的数据属性返回；这不是任何具体基因的特判。
+
+# 1. 代谢物影响基因表达映射（保留）
+<#MetaboliteChangesGeneExpressionMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT
+                hecrbm.gene_symbol,
+                HEX(hecrbm.gene_symbol) AS gene_key,
+                hecrbm.relationship AS metabolite_name
+            FROM relationship.has_expression_change_results_by_metabolite hecrbm
+            JOIN newgutmgene.metabolite_gene_change_results mgcr
+                ON hecrbm.index = mgcr.index
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/metabolite/{metabolite_name}" ;
+        rr:class onto:Metabolite
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:changes_gene_expression_by_metabolite ;
+        rr:objectMap [
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/gene/{gene_key}"
+        ]
+    ] .
+
+# 2. 基因调节微生物丰度映射
+<#GeneRegulatesMicrobiotaAbundanceMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT
+                hecrbm.gene_symbol,
+                HEX(hecrbm.gene_symbol) AS gene_key,
+                hecrbm.relationship AS microbiota_name,
+                gmgcr.Alteration AS alteration_type
+            FROM relationship.has_expression_change_results_by_microbiota hecrbm
+            JOIN newgutmgene.gut_microbiota_gene_change_results gmgcr
+                ON hecrbm.index = gmgcr.index
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/gene/{gene_key}" ;
+        rr:class onto:Gene
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:gene_symbol ;
+        rr:objectMap [ rr:column "gene_symbol" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:regulates_microbiota_abundance ;
+        rr:objectMap [
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}"
+        ]
+    ] .
+
+# 3. 微生物产生代谢物
+#
+# 这条规则的物理来源是“微生物-代谢物”结果表，因此只能声明
+# ``generates_metabolite``。以前它还把同一批行声明成
+# ``changes_gene_expression_by_microbiota``，会把“代谢物影响基因”的数据
+# 错当成“微生物影响基因”，并在两个 Mapping 都可匹配时抢走正确规则。
+<#MicrobiotaMetaboliteGeneMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT
+                hecrbm.gene_symbol AS gene_symbol,
+                hecrbm.relationship AS metabolite_name,
+                hecrbm.relationship AS microbiota_name
+            FROM relationship.has_expression_change_results_by_metabolite hecrbm
+            JOIN newgutmgene.gut_microbiota_metabolite_generation_results gmmgr
+                ON hecrbm.index = gmmgr.index
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}" ;
+        rr:class onto:MicrobiotaName
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:generates_metabolite ;
+        rr:objectMap [
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/metabolite/{metabolite_name}"
+        ]
+    ] .
+
+# 4. 微生物影响基因表达映射
+<#MicrobiotaChangesGeneExpressionMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT
+                hecrbm.gene_symbol,
+                HEX(hecrbm.gene_symbol) AS gene_key,
+                hecrbm.relationship AS microbiota_name,
+                gmgcr.Alteration AS alteration_type
+            FROM relationship.has_expression_change_results_by_microbiota hecrbm
+            JOIN newgutmgene.gut_microbiota_gene_change_results gmgcr
+                ON hecrbm.index = gmgcr.index
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}" ;
+        rr:class onto:MicrobiotaName
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:changes_gene_expression_by_microbiota ;
+        rr:objectMap [
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/gene/{gene_key}"
+        ]
+    ] ;
+    # 将真实表的 Alteration 列作为通用方向属性暴露给 SPARQL。
+    # “decrease / increase”由查询条件决定，不为某一道题写固定 WHERE。
+    rr:predicateObjectMap [
+        rr:predicate onto:alteration_type ;
+        rr:objectMap [ rr:column "alteration_type" ; rr:datatype xsd:string ]
+    ] .
+
+# 5. 基因增加微生物丰度映射
+<#GeneIncreasesMicrobiotaMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT
+                hecrbm.gene_symbol,
+                HEX(hecrbm.gene_symbol) AS gene_key,
+                hecrbm.relationship AS microbiota_name,
+                gmgcr.host_type AS host_type
+            FROM relationship.has_expression_change_results_by_microbiota hecrbm
+            JOIN newgutmgene.gut_microbiota_gene_change_results gmgcr
+                ON hecrbm.index = gmgcr.index
+            WHERE gmgcr.Alteration = 'increase'
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/gene/{gene_key}" ;
+        rr:class onto:Gene
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:gene_symbol ;
+        rr:objectMap [ rr:column "gene_symbol" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:increases_microbiota_abundance ;
+        rr:objectMap [
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}"
+        ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ]
+    ] .
+
+# 6. 基因减少微生物丰度映射
+<#GeneDecreasesMicrobiotaMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT
+                hecrbm.gene_symbol,
+                HEX(hecrbm.gene_symbol) AS gene_key,
+                hecrbm.relationship AS microbiota_name,
+                gmgcr.host_type AS host_type
+            FROM relationship.has_expression_change_results_by_microbiota hecrbm
+            JOIN newgutmgene.gut_microbiota_gene_change_results gmgcr
+                ON hecrbm.index = gmgcr.index
+            WHERE gmgcr.Alteration = 'decrease'
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/gene/{gene_key}" ;
+        rr:class onto:Gene
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:gene_symbol ;
+        rr:objectMap [ rr:column "gene_symbol" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:decreases_microbiota_abundance ;
+        rr:objectMap [
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}"
+        ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ]
+    ] .
+
+# ===================================================================
+# 实体类型映射规则
+# ===================================================================
+
+# 7. 代谢物实体映射
+<#MetaboliteFromExpressionMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT relationship AS metabolite_name
+            FROM relationship.has_expression_change_results_by_metabolite
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/metabolite/{metabolite_name}" ;
+        rr:class onto:Metabolite
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:metabolite_name ;
+        rr:objectMap [ rr:column "metabolite_name" ; rr:datatype xsd:string ]
+    ] .
+
+# 8. 微生物实体映射
+<#MicrobiotaFromExpressionMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT relationship AS microbiota_name
+            FROM relationship.has_expression_change_results_by_microbiota
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}" ;
+        rr:class onto:MicrobiotaName
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ]
+    ] .
+
+# 9. 基因实体映射
+<#GeneFromExpressionMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT HEX(gene_symbol) AS gene_key, gene_symbol
+            FROM relationship.has_expression_change_results_by_microbiota
+            UNION
+            SELECT DISTINCT HEX(gene_symbol) AS gene_key, gene_symbol
+            FROM relationship.has_expression_change_results_by_metabolite
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/gene/{gene_key}" ;
+        rr:class onto:Gene
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:gene_symbol ;
+        rr:objectMap [ rr:column "gene_symbol" ; rr:datatype xsd:string ]
+    ] .

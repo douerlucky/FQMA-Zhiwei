@@ -1,0 +1,378 @@
+<mxfile host="Electron">
+  <diagram id="fqma-global-vkg" name="全局虚拟知识图谱与逐项映射">
+    <mxGraphModel dx="2111" dy="1722" grid="1" gridSize="10" guides="1" tooltips="0" connect="0" arrows="1" fold="0" page="1" pageScale="1" pageWidth="2000" pageHeight="1600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="question" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#52667f;strokeWidth=2;fontColor=#1f2f46;fontSize=16;fontStyle=1;align=center;spacingLeft=20;spacingRight=20;" value="&lt;span style=&quot;font-size: 22px;&quot;&gt;原始复杂问题&lt;/span&gt;&lt;br&gt;&lt;br&gt;&lt;div&gt;&lt;span style=&quot;font-size: 18px;&quot;&gt;我正在研究生猪饲养效率相关的肠道微生态变化，想了解拟杆菌（Bacteroides）是否是一个显著相关菌群，以及宿主可能通过哪些基因和代谢通路抑制它的丰度。&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="150" width="500" x="30" y="10" as="geometry" />
+        </mxCell>
+        <mxCell id="query-language" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#eef4ff;strokeColor=#3d7dff;strokeWidth=2;fontColor=#213450;fontSize=9;fontStyle=1;align=left;verticalAlign=top;spacingLeft=18;spacingRight=14;spacingTop=12;fontFamily=Courier New;" value="GMQA #29 实际 SPARQL 子查询&#xa;&#xa;PREFIX rdf: &amp;lt;http://www.w3.org/1999/02/22-rdf-syntax-ns#&amp;gt;&#xa;PREFIX ont: &amp;lt;http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#&amp;gt;&#xa;&#xa;Q1  SELECT DISTINCT ?microbiota_name WHERE {&#xa;  ?m rdf:type ont:MicrobiotaName ; ont:microbiota_name ?microbiota_name ;&#xa;     ont:correlatedwith_feed_efficiency ?fe . ?fe rdf:type ont:FeedEfficiency .&#xa;  FILTER (?microbiota_name = &quot;Bacteroides&quot;) }&#xa;&#xa;Q2  SELECT DISTINCT ?gene_symbol WHERE {&#xa;  ?g rdf:type ont:Gene ; ont:gene_symbol ?gene_symbol ; ont:decreases_microbiota_abundance ?m .&#xa;  ?m rdf:type ont:MicrobiotaName ; ont:microbiota_name ?microbiota_name .&#xa;  FILTER (?microbiota_name IN (&quot;Bacteroides&quot;)) }&#xa;&#xa;Q3  SELECT DISTINCT ?gene_symbol ?pathway_name WHERE {&#xa;  ?g rdf:type ont:Gene ; ont:gene_symbol ?gene_symbol ; ont:participates_in_pathway ?p .&#xa;  ?p rdf:type ont:KEGGPathway ; ont:pathway_name ?pathway_name .&#xa;  FILTER (?gene_symbol IN (&quot;BCL2&quot;, &quot;Gcg&quot;, &quot;Cyp7a1&quot;, &quot;Sirpa&quot;, &quot;Cpt1b&quot;)) }" vertex="1">
+          <mxGeometry height="240" width="1080" x="840" y="190" as="geometry" />
+        </mxCell>
+        <mxCell id="question-to-query" edge="1" parent="1" source="question" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#3d7dff;strokeWidth=3;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="task-decomposition" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="task-decomposition" parent="1" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f4effa;strokeColor=#9673a6;strokeWidth=2;fontColor=#553d78;fontSize=16;fontStyle=1;" value="任务分解&#xa;与意图识别" vertex="1">
+          <mxGeometry height="100" width="220" x="570" y="35" as="geometry" />
+        </mxCell>
+        <mxCell id="subtask-q1" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#fff8e8;strokeColor=#d2a743;strokeWidth=2;fontColor=#493915;fontSize=12;" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b style=&quot;&quot;&gt;Q1 · 关联验证&lt;/b&gt;&lt;br&gt;&lt;br&gt;定位与生猪饲养效率显著相关的拟杆菌&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="270" x="840" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="subtask-q2" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#fff2f8;strokeColor=#c77ca0;strokeWidth=2;fontColor=#68405a;fontSize=12;" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b style=&quot;&quot;&gt;Q2 · 调控基因检索&lt;/b&gt;&lt;br&gt;&lt;br&gt;以上一步微生物为输入，检索降低其丰度的宿主基因&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="290" x="1210" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="subtask-q3" parent="1" style="rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor=#eef8fc;strokeColor=#5aa4c2;strokeWidth=2;fontColor=#315f73;fontSize=12;" value="&lt;font style=&quot;font-size: 18px;&quot;&gt;&lt;b style=&quot;&quot;&gt;Q3 · 代谢通路查询&lt;/b&gt;&lt;br&gt;&lt;br&gt;以上一步基因集合为输入，查询对应的 KEGG 代谢通路&lt;/font&gt;" vertex="1">
+          <mxGeometry height="130" width="340" x="1580" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="decomposition-to-q1" edge="1" parent="1" source="task-decomposition" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#9673a6;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="subtask-q1" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="q1-to-q2" edge="1" parent="1" source="subtask-q1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=#ffffff;strokeColor=#7d88a2;strokeWidth=4;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="subtask-q2" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;结果依赖&lt;/font&gt;">
+          <mxGeometry relative="1" x="0.0095" as="geometry">
+            <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="q2-to-q3" edge="1" parent="1" source="subtask-q2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=#ffffff;strokeColor=#7d88a2;strokeWidth=4;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="subtask-q3" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;结果依赖&lt;/font&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="subtasks-to-sparql" edge="1" parent="1" source="subtask-q2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=#ffffff;fontSize=11;strokeColor=#3d7dff;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.478;entryY=-0.003;entryDx=0;entryDy=0;entryPerimeter=0;" target="query-language" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;生成依赖子查询&lt;/font&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="virtual-layer" parent="1" style="swimlane;startSize=42;rounded=1;arcSize=8;horizontal=1;container=1;pointerEvents=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=17;fontColor=#43536b;fillColor=#dfe6ef;swimlaneFillColor=#fbfcfe;strokeColor=#7c8da5;strokeWidth=2;" value="虚拟知识图谱" vertex="1">
+          <mxGeometry height="330" width="1920" x="40" y="480" as="geometry" />
+        </mxCell>
+        <mxCell id="class-feed" parent="virtual-layer" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f7d58a;strokeColor=#d2a743;strokeWidth=2;fontStyle=1;fontSize=13;" value="FeedEfficiency" vertex="1">
+          <mxGeometry height="100" width="130" x="5" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-efficiency" parent="virtual-layer" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff8e8;strokeColor=#d2a743;strokeWidth=2;fontSize=10;fontStyle=1;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;efficiency_name&lt;/font&gt;" vertex="1">
+          <mxGeometry height="48" width="140" x="120" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="op-feed" parent="virtual-layer" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#fff3df;strokeColor=#d88732;strokeWidth=2;fontSize=9;fontStyle=1;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;correlatedwith_&lt;br&gt;feed_efficiency&lt;/font&gt;" vertex="1">
+          <mxGeometry height="62" width="215" x="202.5" y="101" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-microbiota" parent="virtual-layer" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#f0faf4;strokeColor=#55a77a;strokeWidth=2;fontSize=10;fontStyle=1;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;microbiota_name&lt;/font&gt;" vertex="1">
+          <mxGeometry height="48" width="150" x="500" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="class-microbiota" parent="virtual-layer" style="ellipse;whiteSpace=wrap;html=1;fillColor=#9ed9b8;strokeColor=#55a77a;strokeWidth=2;fontStyle=1;fontSize=13;" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;Microbiota&lt;/font&gt;" vertex="1">
+          <mxGeometry height="100" width="150" x="620" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="op-decrease" parent="virtual-layer" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#fff3df;strokeColor=#d88732;strokeWidth=2;fontSize=9;fontStyle=1;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;decreases_microbiota_&lt;br&gt;abundance&lt;/font&gt;" vertex="1">
+          <mxGeometry height="62" width="220" x="850" y="101" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-gene" parent="virtual-layer" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff2f8;strokeColor=#c77ca0;strokeWidth=2;fontSize=10;fontStyle=1;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;gene_symbol&lt;/font&gt;" vertex="1">
+          <mxGeometry height="48" width="150" x="1100" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="class-gene" parent="virtual-layer" style="ellipse;whiteSpace=wrap;html=1;fillColor=#e9b9d0;strokeColor=#c77ca0;strokeWidth=2;fontStyle=1;fontSize=13;" value="&lt;font style=&quot;font-size: 22px;&quot;&gt;Gene&lt;/font&gt;" vertex="1">
+          <mxGeometry height="100" width="150" x="1270" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="op-pathway" parent="virtual-layer" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#fff3df;strokeColor=#d88732;strokeWidth=2;fontSize=9;fontStyle=1;" value="participates_&lt;br&gt;in_pathway" vertex="1">
+          <mxGeometry height="62" width="110" x="1500" y="101" as="geometry" />
+        </mxCell>
+        <mxCell id="class-pathway" parent="virtual-layer" style="ellipse;whiteSpace=wrap;html=1;fillColor=#a9d6e8;strokeColor=#5aa4c2;strokeWidth=2;fontStyle=1;fontSize=12;" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;KEGGPathway&lt;/font&gt;" vertex="1">
+          <mxGeometry height="100" width="160" x="1650" y="82" as="geometry" />
+        </mxCell>
+        <mxCell id="dp-pathway" parent="virtual-layer" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eef8fc;strokeColor=#5aa4c2;strokeWidth=2;fontSize=10;fontStyle=1;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;pathway_name&lt;/font&gt;" vertex="1">
+          <mxGeometry height="48" width="140" x="1780" y="225" as="geometry" />
+        </mxCell>
+        <mxCell id="onto-micro-op-feed" edge="1" parent="virtual-layer" source="class-microbiota" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#b38b29;strokeWidth=2;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="op-feed" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="onto-op-feed-class" edge="1" parent="virtual-layer" source="op-feed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#b38b29;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="class-feed" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="onto-gene-op-decrease" edge="1" parent="virtual-layer" source="class-gene" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#c77ca0;strokeWidth=2;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="op-decrease" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="onto-op-decrease-micro" edge="1" parent="virtual-layer" source="op-decrease" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#c77ca0;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="class-microbiota" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="onto-gene-op-path" edge="1" parent="virtual-layer" source="class-gene" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5aa4c2;strokeWidth=2;endArrow=none;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="op-pathway" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="onto-op-path-class" edge="1" parent="virtual-layer" source="op-pathway" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#5aa4c2;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="class-pathway" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attach-feed-dp" edge="1" parent="virtual-layer" source="class-feed" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#d2a743;strokeWidth=1.5;dashed=1;endArrow=none;exitX=0.75;exitY=1;entryX=0.25;entryY=0;" target="dp-efficiency" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attach-micro-dp" edge="1" parent="virtual-layer" source="class-microbiota" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#55a77a;strokeWidth=1.5;dashed=1;endArrow=none;exitX=0.25;exitY=1;entryX=0.75;entryY=0;" target="dp-microbiota" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attach-gene-dp" edge="1" parent="virtual-layer" source="class-gene" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#c77ca0;strokeWidth=1.5;dashed=1;endArrow=none;exitX=0.25;exitY=1;entryX=0.75;entryY=0;" target="dp-gene" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="attach-path-dp" edge="1" parent="virtual-layer" source="class-pathway" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#5aa4c2;strokeWidth=1.5;dashed=1;endArrow=none;exitX=0.75;exitY=1;entryX=0.25;entryY=0;" target="dp-pathway" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="query-to-vkg" edge="1" parent="1" source="query-language" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;labelBackgroundColor=#ffffff;fontSize=11;strokeColor=#52667f;strokeWidth=5;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="virtual-layer" value="&lt;font style=&quot;font-size: 20px;&quot;&gt;本体术语生成统一查询图&lt;/font&gt;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mapping-layer" parent="1" style="swimlane;startSize=42;rounded=1;arcSize=8;horizontal=1;container=1;pointerEvents=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=16;fontColor=#77511a;fillColor=#f6d6a6;swimlaneFillColor=#fffaf3;strokeColor=#d39a45;strokeWidth=2;" value="语义映射层" vertex="1">
+          <mxGeometry height="220" width="1920" x="40" y="950" as="geometry" />
+        </mxCell>
+        <mxCell id="map-heading-neo" parent="mapping-layer" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eef4ff;strokeColor=#7d9bd6;fontColor=#35598e;fontSize=11;fontStyle=1;" value="Neo4j映射" vertex="1">
+          <mxGeometry height="28" width="580" x="20" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="map-heading-mysql" parent="mapping-layer" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eef8f1;strokeColor=#77aa88;fontColor=#386848;fontSize=11;fontStyle=1;" value="MySQL映射" vertex="1">
+          <mxGeometry height="28" width="580" x="670" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="map-heading-pg" parent="mapping-layer" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#eef8fc;strokeColor=#72a9c1;fontColor=#37677c;fontSize=11;fontStyle=1;" value="Postgre映射" vertex="1">
+          <mxGeometry height="28" width="580" x="1320" y="50" as="geometry" />
+        </mxCell>
+        <mxCell id="map-n-fe-class" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f1f5ff;strokeColor=#5277c3;strokeWidth=2;fontSize=9;fontStyle=1;" value="CLASS&#xa;FeedEfficiency&#xa;↔ Label :FE" vertex="1">
+          <mxGeometry height="105" width="110" x="15" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-n-eff-dp" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#eef9f4;strokeColor=#3f9b78;strokeWidth=2;fontSize=9;fontStyle=1;" value="DP&#xa;efficiency_name&#xa;↔ FE.name" vertex="1">
+          <mxGeometry height="105" width="110" x="135" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-n-feed-op" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#fff5e8;strokeColor=#d88732;strokeWidth=2;fontSize=9;fontStyle=1;" value="OP&#xa;correlatedwith_&#xa;feed_efficiency&#xa;↔ :significantlyassociated" vertex="1">
+          <mxGeometry height="105" width="110" x="255" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-n-micro-dp" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#eef9f4;strokeColor=#3f9b78;strokeWidth=2;fontSize=9;fontStyle=1;" value="DP&#xa;microbiota_name&#xa;↔ MicrobiotaName.name" vertex="1">
+          <mxGeometry height="105" width="110" x="375" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-n-micro-class" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f1f5ff;strokeColor=#5277c3;strokeWidth=2;fontSize=9;fontStyle=1;" value="CLASS&#xa;Microbiota&#xa;↔ Label :MicrobiotaName" vertex="1">
+          <mxGeometry height="105" width="110" x="495" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-m-micro-dp" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#eef9f4;strokeColor=#3f9b78;strokeWidth=2;fontSize=9;fontStyle=1;" value="DP&#xa;microbiota_name&#xa;↔ relationship" vertex="1">
+          <mxGeometry height="105" width="110" x="665" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-m-micro-class" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f1f5ff;strokeColor=#5277c3;strokeWidth=2;fontSize=9;fontStyle=1;" value="CLASS&#xa;Microbiota&#xa;↔ IRI(relationship)" vertex="1">
+          <mxGeometry height="105" width="110" x="785" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-m-decrease-op" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#fff5e8;strokeColor=#d88732;strokeWidth=2;fontSize=9;fontStyle=1;" value="OP&#xa;decreases_microbiota_&#xa;abundance&#xa;↔ JOIN + decrease" vertex="1">
+          <mxGeometry height="105" width="110" x="905" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-m-gene-dp" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#eef9f4;strokeColor=#3f9b78;strokeWidth=2;fontSize=9;fontStyle=1;" value="DP&#xa;gene_symbol&#xa;↔ gene_symbol" vertex="1">
+          <mxGeometry height="105" width="110" x="1025" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-m-gene-class" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f1f5ff;strokeColor=#5277c3;strokeWidth=2;fontSize=9;fontStyle=1;" value="CLASS&#xa;Gene&#xa;↔ IRI(HEX(gene_symbol))" vertex="1">
+          <mxGeometry height="105" width="110" x="1145" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-p-gene-dp" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#eef9f4;strokeColor=#3f9b78;strokeWidth=2;fontSize=9;fontStyle=1;" value="DP&#xa;gene_symbol&#xa;↔ kegg.gene_symbol" vertex="1">
+          <mxGeometry height="105" width="110" x="1315" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-p-gene-class" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f1f5ff;strokeColor=#5277c3;strokeWidth=2;fontSize=9;fontStyle=1;" value="CLASS&#xa;Gene&#xa;↔ IRI(kegg.gene_symbol)" vertex="1">
+          <mxGeometry height="105" width="110" x="1435" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-p-path-op" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#fff5e8;strokeColor=#d88732;strokeWidth=2;fontSize=9;fontStyle=1;" value="OP&lt;br&gt;participates_in_pathway&lt;br&gt;↔ gene + pathway" vertex="1">
+          <mxGeometry height="105" width="110" x="1555" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-p-path-class" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#f1f5ff;strokeColor=#5277c3;strokeWidth=2;fontSize=9;fontStyle=1;" value="CLASS&#xa;KEGGPathway&#xa;↔ IRI(kegg.pathway)" vertex="1">
+          <mxGeometry height="105" width="110" x="1675" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="map-p-path-dp" parent="mapping-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#eef9f4;strokeColor=#3f9b78;strokeWidth=2;fontSize=9;fontStyle=1;" value="DP&#xa;pathway_name&#xa;↔ kegg.pathway" vertex="1">
+          <mxGeometry height="105" width="110" x="1795" y="90" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-feed-class" edge="1" parent="1" source="class-feed" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="map-n-fe-class" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-eff-dp" edge="1" parent="1" source="dp-efficiency" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="map-n-eff-dp" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-feed-op" edge="1" parent="1" source="op-feed" style="edgeStyle=none;html=1;strokeColor=#d88732;strokeWidth=2.5;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="map-n-feed-op" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-micro-dp-neo" edge="1" parent="1" source="dp-microbiota" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" target="map-n-micro-dp" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-micro-class-neo" edge="1" parent="1" source="class-microbiota" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" target="map-n-micro-class" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-micro-dp-mysql" edge="1" parent="1" source="dp-microbiota" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.75;exitY=1;entryX=0.5;entryY=0;" target="map-m-micro-dp" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-micro-class-mysql" edge="1" parent="1" source="class-microbiota" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.75;exitY=1;entryX=0.5;entryY=0;" target="map-m-micro-class" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-decrease-op" edge="1" parent="1" source="op-decrease" style="edgeStyle=none;html=1;strokeColor=#d88732;strokeWidth=2.5;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="map-m-decrease-op" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-gene-dp-mysql" edge="1" parent="1" source="dp-gene" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" target="map-m-gene-dp" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-gene-class-mysql" edge="1" parent="1" source="class-gene" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.25;exitY=1;entryX=0.5;entryY=0;" target="map-m-gene-class" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-gene-dp-pg" edge="1" parent="1" source="dp-gene" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.75;exitY=1;entryX=0.5;entryY=0;" target="map-p-gene-dp" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-gene-class-pg" edge="1" parent="1" source="class-gene" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.75;exitY=1;entryX=0.5;entryY=0;" target="map-p-gene-class" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-path-op" edge="1" parent="1" source="op-pathway" style="edgeStyle=none;html=1;strokeColor=#d88732;strokeWidth=2.5;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="map-p-path-op" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-path-class" edge="1" parent="1" source="class-pathway" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="map-p-path-class" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="sem-path-dp" edge="1" parent="1" source="dp-pathway" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="map-p-path-dp" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="data-layer" parent="1" style="swimlane;startSize=42;rounded=1;arcSize=8;horizontal=1;container=1;pointerEvents=0;whiteSpace=wrap;html=1;fontStyle=1;fontSize=16;fontColor=#346247;fillColor=#cce6d5;swimlaneFillColor=#f7fcf8;strokeColor=#68a17c;strokeWidth=2;" value="真实物理数据层" vertex="1">
+          <mxGeometry height="340" width="1920" x="40" y="1210" as="geometry" />
+        </mxCell>
+        <mxCell id="neo-source" parent="data-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;container=1;pointerEvents=0;verticalAlign=top;spacingTop=10;fontStyle=1;fontSize=12;fillColor=#ffffff;strokeColor=#4f9567;strokeWidth=2;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;Neo4j · PGMKG&lt;/font&gt;" vertex="1">
+          <mxGeometry height="260" width="580" x="20" y="55" as="geometry" />
+        </mxCell>
+        <mxCell id="neo-fe" parent="neo-source" style="ellipse;whiteSpace=wrap;html=1;fillColor=#f7d58a;strokeColor=#d2a743;strokeWidth=2;fontSize=9;fontStyle=1;" value=":FE&#xa;feed efficiency" vertex="1">
+          <mxGeometry height="72" width="90" x="5" y="81" as="geometry" />
+        </mxCell>
+        <mxCell id="neo-fe-name" parent="neo-source" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#eef9f4;strokeColor=#3f9b78;strokeWidth=2;fontSize=8;fontStyle=1;" value="Property&#xa;FE.name" vertex="1">
+          <mxGeometry height="48" width="90" x="125" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="neo-rel" parent="neo-source" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff5e8;strokeColor=#d88732;strokeWidth=2;fontSize=8;fontStyle=1;" value=":significantly&#xa;associated" vertex="1">
+          <mxGeometry height="58" width="110" x="235" y="88" as="geometry" />
+        </mxCell>
+        <mxCell id="neo-micro-name" parent="neo-source" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#eef9f4;strokeColor=#3f9b78;strokeWidth=2;fontSize=8;fontStyle=1;" value="Property&#xa;MicrobiotaName.name" vertex="1">
+          <mxGeometry height="48" width="90" x="365" y="185" as="geometry" />
+        </mxCell>
+        <mxCell id="neo-micro" parent="neo-source" style="ellipse;whiteSpace=wrap;html=1;fillColor=#9ed9b8;strokeColor=#55a77a;strokeWidth=2;fontSize=8;fontStyle=1;" value=":MicrobiotaName&#xa;Bacteroides" vertex="1">
+          <mxGeometry height="72" width="100" x="480" y="81" as="geometry" />
+        </mxCell>
+        <mxCell id="neo-micro-to-rel" edge="1" parent="neo-source" source="neo-micro" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#4f9567;strokeWidth=2;endArrow=none;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="neo-rel" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="neo-rel-to-fe" edge="1" parent="neo-source" source="neo-rel" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#4f9567;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0;exitY=0.5;entryX=1;entryY=0.5;" target="neo-fe" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="neo-fe-property" edge="1" parent="neo-source" source="neo-fe" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7fa88d;strokeWidth=2.5;dashed=1;endArrow=none;exitX=0.75;exitY=1;entryX=0;entryY=0.5;" target="neo-fe-name" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="neo-micro-property" edge="1" parent="neo-source" source="neo-micro" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#7fa88d;strokeWidth=2.5;dashed=1;endArrow=none;exitX=0.25;exitY=1;entryX=1;entryY=0.5;" target="neo-micro-name" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-source" parent="data-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;container=1;pointerEvents=0;verticalAlign=top;spacingTop=10;fontStyle=1;fontSize=12;fillColor=#ffffff;strokeColor=#4f9567;strokeWidth=2;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;PostgreSQL · kegg&lt;/font&gt;" vertex="1">
+          <mxGeometry height="260" width="580" x="1320" y="55" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-table" parent="pg-source" style="rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;verticalAlign=top;fontStyle=1;fontSize=9;fillColor=#ffffff;strokeColor=#4f9567;strokeWidth=2;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;kegg&lt;/font&gt;" vertex="1">
+          <mxGeometry height="206" width="560" x="10" y="44" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-gene-column" parent="pg-table" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef8f1;strokeColor=#91b79d;fontSize=12;fontStyle=1;" value="gene_symbol" vertex="1">
+          <mxGeometry height="28" width="170" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-path-column" parent="pg-table" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef8f1;strokeColor=#91b79d;fontSize=12;fontStyle=1;" value="pathway" vertex="1">
+          <mxGeometry height="28" width="390" x="170" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-gene-row1" parent="pg-table" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d7e7dc;fontSize=12;fontFamily=Courier New;" value="BCL2" vertex="1">
+          <mxGeometry height="28" width="170" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-path-row1" parent="pg-table" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d7e7dc;fontSize=12;fontFamily=Courier New;align=left;spacingLeft=10;" value="hsa04210 Apoptosis" vertex="1">
+          <mxGeometry height="28" width="390" x="170" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-gene-row2" parent="pg-table" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d7e7dc;fontSize=12;fontFamily=Courier New;" value="Cpt1b" vertex="1">
+          <mxGeometry height="28" width="170" y="88" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-path-row2" parent="pg-table" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d7e7dc;fontSize=12;fontFamily=Courier New;align=left;spacingLeft=10;" value="mmu00071 Fatty acid degradation" vertex="1">
+          <mxGeometry height="28" width="390" x="170" y="88" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-gene-row3" parent="pg-table" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d7e7dc;fontSize=12;fontFamily=Courier New;" value="Cyp7a1" vertex="1">
+          <mxGeometry height="28" width="170" y="116" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-path-row3" parent="pg-table" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d7e7dc;fontSize=12;fontFamily=Courier New;align=left;spacingLeft=10;" value="mmu00120 Primary bile acid biosynthesis" vertex="1">
+          <mxGeometry height="28" width="390" x="170" y="116" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-gene-row4" parent="pg-table" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d7e7dc;fontSize=12;fontFamily=Courier New;" value="Gcg / Sirpa" vertex="1">
+          <mxGeometry height="28" width="170" y="144" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-path-row4" parent="pg-table" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d7e7dc;fontSize=12;fontFamily=Courier New;align=left;spacingLeft=10;" value="mmu04922 / mmu04380 …" vertex="1">
+          <mxGeometry height="28" width="390" x="170" y="144" as="geometry" />
+        </mxCell>
+        <mxCell id="pg-row-relation" parent="pg-table" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff5e8;strokeColor=#d88732;fontSize=8;fontStyle=1;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;同行关系：gene_symbol → pathway&lt;/font&gt;" vertex="1">
+          <mxGeometry height="28" width="560" y="172" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-source" parent="data-layer" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;container=1;pointerEvents=0;verticalAlign=top;spacingTop=10;fontStyle=1;fontSize=12;fillColor=#ffffff;strokeColor=#4f9567;strokeWidth=2;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;MySQL&amp;nbsp;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="260" width="580" x="670" y="55" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-table-relationship" parent="mysql-source" style="rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;verticalAlign=top;fontStyle=1;fontSize=8;fillColor=#ffffff;strokeColor=#4f9567;strokeWidth=2;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;relationship.has_expression_change_results_by_microbiota&lt;/font&gt;" vertex="1">
+          <mxGeometry height="112" width="560" x="10" y="42" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-gene-column" parent="mysql-table-relationship" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef8f1;strokeColor=#91b79d;fontSize=8;fontStyle=1;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;gene_symbol&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="220" x="340" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-micro-column" parent="mysql-table-relationship" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef8f1;strokeColor=#91b79d;fontSize=8;fontStyle=1;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;relationship&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="220" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-row-gene" parent="mysql-table-relationship" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d7e7dc;fontSize=8;fontFamily=Courier New;" value="&lt;font style=&quot;font-size: 14px;&quot;&gt;BCL2 · Gcg · Cyp7a1 · …&lt;/font&gt;" vertex="1">
+          <mxGeometry height="32" width="220" x="340" y="60" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-row-micro" parent="mysql-table-relationship" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d7e7dc;fontSize=8;fontFamily=Courier New;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;Bacteroides&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="220" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-index-left" parent="mysql-table-relationship" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef8f1;strokeColor=#91b79d;fontSize=8;fontStyle=1;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;index&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="120" x="220" y="32" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-row-index" parent="mysql-table-relationship" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#d7e7dc;fontSize=8;fontFamily=Courier New;" value="&lt;font style=&quot;font-size: 16px;&quot;&gt;29&lt;/font&gt;" vertex="1">
+          <mxGeometry height="30" width="120" x="220" y="62" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-op-physical" parent="mysql-source" style="rounded=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#fff5e8;strokeColor=#d88732;strokeWidth=2;fontSize=8;fontStyle=1;" value="&lt;font style=&quot;font-size: 10px;&quot;&gt;JOIN：index = index　|　FILTER：Alteration = &#39;decrease&#39;&lt;/font&gt;" vertex="1">
+          <mxGeometry height="38" width="300" x="140" y="158" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-table-gutmgene" parent="mysql-source" style="rounded=0;whiteSpace=wrap;html=1;container=1;pointerEvents=0;verticalAlign=top;fontStyle=1;fontSize=8;fillColor=#ffffff;strokeColor=#4f9567;strokeWidth=2;" value="&lt;font style=&quot;font-size: 10px;&quot;&gt;newgutmgene.gut_microbiota_gene_change_results&lt;/font&gt;" vertex="1">
+          <mxGeometry height="58" width="460" x="60" y="200" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-index-right" parent="mysql-table-gutmgene" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef8f1;strokeColor=#91b79d;fontSize=8;fontStyle=1;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;index&lt;/font&gt;" vertex="1">
+          <mxGeometry height="24" width="100" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-alteration" parent="mysql-table-gutmgene" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef8f1;strokeColor=#91b79d;fontSize=8;fontStyle=1;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;Alteration = decrease&lt;/font&gt;" vertex="1">
+          <mxGeometry height="24" width="210" x="100" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-host" parent="mysql-table-gutmgene" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#eef8f1;strokeColor=#91b79d;fontSize=8;fontStyle=1;" value="&lt;font style=&quot;font-size: 12px;&quot;&gt;host_type&lt;/font&gt;" vertex="1">
+          <mxGeometry height="24" width="150" x="310" y="30" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-index-to-condition" edge="1" parent="mysql-source" source="mysql-index-left" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8491a3;strokeWidth=1.5;dashed=1;endArrow=none;exitX=0.5;exitY=1;entryX=0.1;entryY=0.071;entryDx=0;entryDy=0;entryPerimeter=0;" target="mysql-op-physical" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="mysql-condition-to-table" edge="1" parent="mysql-source" source="mysql-op-physical" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#8491a3;strokeWidth=1.5;dashed=1;endArrow=blockThin;endFill=1;exitX=0.1;exitY=0.985;entryX=0.5;entryY=0;exitDx=0;exitDy=0;exitPerimeter=0;" target="mysql-index-right" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-m-decrease-op" edge="1" parent="1" source="map-m-decrease-op" style="edgeStyle=none;html=1;strokeColor=#d88732;strokeWidth=2.5;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="mysql-op-physical" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-n-fe-class" edge="1" parent="1" source="map-n-fe-class" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="neo-fe" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-n-eff-dp" edge="1" parent="1" source="map-n-eff-dp" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="neo-fe-name" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-n-feed-op" edge="1" parent="1" source="map-n-feed-op" style="edgeStyle=none;html=1;strokeColor=#d88732;strokeWidth=2.5;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="neo-rel" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-n-micro-dp" edge="1" parent="1" source="map-n-micro-dp" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="neo-micro-name" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-n-micro-class" edge="1" parent="1" source="map-n-micro-class" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="neo-micro" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-m-micro-dp" edge="1" parent="1" source="map-m-micro-dp" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.25;entryY=0;" target="mysql-micro-column" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-m-micro-class" edge="1" parent="1" source="map-m-micro-class" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.75;entryY=0;" target="mysql-micro-column" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-m-gene-dp" edge="1" parent="1" source="map-m-gene-dp" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.25;entryY=0;" target="mysql-gene-column" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-m-gene-class" edge="1" parent="1" source="map-m-gene-class" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.75;entryY=0;" target="mysql-gene-column" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-p-gene-dp" edge="1" parent="1" source="map-p-gene-dp" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.25;entryY=0;" target="pg-gene-column" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-p-gene-class" edge="1" parent="1" source="map-p-gene-class" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.95;entryY=0;" target="pg-gene-column" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-p-path-op" edge="1" parent="1" source="map-p-path-op" style="edgeStyle=none;html=1;strokeColor=#d88732;strokeWidth=2.5;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="pg-row-relation" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-p-path-class" edge="1" parent="1" source="map-p-path-class" style="edgeStyle=none;html=1;strokeColor=#5277c3;strokeWidth=2;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.55;entryY=0;" target="pg-path-column" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="physical-p-path-dp" edge="1" parent="1" source="map-p-path-dp" style="edgeStyle=none;html=1;strokeColor=#3f9b78;strokeWidth=2;dashed=1;endArrow=blockThin;endFill=1;exitX=0.5;exitY=1;entryX=0.9;entryY=0;" target="pg-path-column" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

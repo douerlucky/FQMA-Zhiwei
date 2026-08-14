@@ -1,0 +1,409 @@
+@prefix rr: <http://www.w3.org/ns/r2rml#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix onto: <http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#> .
+
+# Food Gut Microbiota Change Results Mapping
+<#FoodGutMicrobiotaChangeResultsMapping>
+    # 真实“食物 -> 微生物”关系存放在 relationship 库。
+    # food_gut_microbiota_change_results 只保存变化条件，因此必须 JOIN 后才能取得 microbiota_name。
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT
+                f.`index` AS `index`,
+                h.microbiota_name AS microbiota_name,
+                f.Alteration AS Alteration,
+                f.host_type AS host_type,
+                f.Evidence AS Evidence
+            FROM gutmdisorder.food_gut_microbiota_change_results f
+            JOIN relationship.has_abundance_change_results_by_food h
+                ON h.`index` = f.`index`
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/food_microbiota_result/{index}" ;
+        rr:class onto:FoodMicrobiotaChangeResult
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:food_microbiota_index ;
+        rr:objectMap [ rr:column "index" ; rr:datatype xsd:integer ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:alteration_type ;
+        rr:objectMap [ rr:column "Alteration" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:evidence_score ;
+        rr:objectMap [ rr:column "Evidence" ; rr:datatype xsd:integer ]
+    ] .
+
+# Drug Gut Microbiota Change Results Mapping
+<#DrugGutMicrobiotaChangeResultsMapping>
+    # 与 Food 结果相同：药物结果表保存条件，微生物名来自 relationship 关联表。
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT
+                d.`index` AS `index`,
+                h.microbiota_name AS microbiota_name,
+                d.Alteration AS Alteration,
+                d.host_type AS host_type,
+                d.Evidence AS Evidence
+            FROM gutmdisorder.drug_gut_microbiota_change_results d
+            JOIN relationship.has_abundance_change_results_by_drug h
+                ON h.`index` = d.`index`
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/drug_microbiota_result/{index}" ;
+        rr:class onto:DrugMicrobiotaChangeResult
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:drug_microbiota_index ;
+        rr:objectMap [ rr:column "index" ; rr:datatype xsd:integer ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:alteration_type ;
+        rr:objectMap [ rr:column "Alteration" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:evidence_score ;
+        rr:objectMap [ rr:column "Evidence" ; rr:datatype xsd:integer ]
+    ] .
+
+# Disorder changes microbiota abundance relationship mapping
+#
+# 这个 TriplesMap 描述的是“疾病 -> 微生物”的关系，而不是某个具体疾病。
+# 它从两张实际表中读取疾病名、宿主、变化方向与微生物名；SPARQL 中的
+# FILTER 再决定查询 Parkinson's Disease、diabetes 或任何后续新增疾病。
+<#DisorderChangesMicrobiotaAbundanceMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT
+                d.`index` AS record_index,
+                h.microbiota_name AS microbiota_name,
+                h.relationship AS disorder_name,
+                d.host_type AS host_type,
+                d.Alteration AS alteration_type
+            FROM gutmdisorder.disorder_gut_microbiota_change_results d
+            JOIN relationship.has_abundance_change_results_by_disorder h
+                ON h.`index` = d.`index`
+        """
+    ] ;
+    rr:subjectMap [
+        # A disorder name is not a row key.  Retaining the source record key
+        # prevents host/alteration qualifiers from leaking across observations
+        # with the same disorder name.
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#disorder_{disorder_name}_{record_index}" ;
+        rr:class onto:Disorder
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:changes_microbiota_abundance_by_disorder ;
+        rr:objectMap [
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_{microbiota_name}" ;
+            rr:termType rr:IRI
+        ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:disorder_name ;
+        rr:objectMap [ rr:column "disorder_name" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:alteration_type ;
+        rr:objectMap [ rr:column "alteration_type" ; rr:datatype xsd:string ]
+    ] .
+
+# Food increases microbiota abundance relationship mapping - 改进版本
+<#FoodIncreasesMicrobiotaAbundanceMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT fgmcr.`index` AS record_index, hacrbf.microbiota_name,
+                hacrbf.relationship as food_name, fgmcr.host_type as host_type,
+                fgmcr.Alteration as alteration_type
+            FROM gutmdisorder.food_gut_microbiota_change_results fgmcr
+            JOIN relationship.has_abundance_change_results_by_food hacrbf
+            ON fgmcr.index = hacrbf.index
+            WHERE fgmcr.Alteration = 'increase'
+        """
+    ] ;
+    rr:subjectMap [
+        # Keep each intervention observation distinct so that qualifier filters
+        # remain correlated with the relationship object.
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/food/{food_name}/{record_index}" ;
+        rr:class onto:Food
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:increases_microbiota_abundance_by_food ;
+        rr:objectMap [
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}"
+        ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:food_name ;
+        rr:objectMap [ rr:column "food_name" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:alteration_type ;
+        rr:objectMap [ rr:column "alteration_type" ; rr:datatype xsd:string ]
+    ] .
+
+# Food decreases microbiota abundance relationship mapping - 改进版本
+<#FoodDecreasesMicrobiotaAbundanceMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT fgmcr.`index` AS record_index, hacrbf.microbiota_name,
+                hacrbf.relationship as food_name, fgmcr.host_type as host_type,
+                fgmcr.Alteration as alteration_type
+            FROM gutmdisorder.food_gut_microbiota_change_results fgmcr
+            JOIN relationship.has_abundance_change_results_by_food hacrbf
+            ON fgmcr.index = hacrbf.index
+            WHERE fgmcr.Alteration = 'decrease'
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/food/{food_name}/{record_index}" ;
+        rr:class onto:Food
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:decreases_microbiota_abundance_by_food ;
+        rr:objectMap [
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}"
+        ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:food_name ;
+        rr:objectMap [ rr:column "food_name" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:alteration_type ;
+        rr:objectMap [ rr:column "alteration_type" ; rr:datatype xsd:string ]
+    ] .
+
+# 关键修改：Drug increases microbiota abundance relationship mapping - 支持药物名称过滤
+<#DrugIncreasesMicrobiotaAbundanceMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT dgmcr.`index` AS record_index, hacrbd.microbiota_name,
+                hacrbd.relationship as drug_name, dgmcr.host_type as host_type,
+                dgmcr.Alteration as alteration_type
+            FROM gutmdisorder.drug_gut_microbiota_change_results dgmcr
+            JOIN relationship.has_abundance_change_results_by_drug hacrbd
+            ON dgmcr.index = hacrbd.index
+            WHERE dgmcr.Alteration = 'increase'
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/drug/{drug_name}/{record_index}" ;
+        rr:class onto:Drug
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:increases_microbiota_abundance_by_drug ;
+        rr:objectMap [
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}"
+        ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:drug_name ;
+        rr:objectMap [ rr:column "drug_name" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:alteration_type ;
+        rr:objectMap [ rr:column "alteration_type" ; rr:datatype xsd:string ]
+    ] .
+
+# 关键修改：Drug decreases microbiota abundance relationship mapping - 支持药物名称过滤
+<#DrugDecreasesMicrobiotaAbundanceMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT dgmcr.`index` AS record_index, hacrbd.microbiota_name,
+                hacrbd.relationship as drug_name, dgmcr.host_type as host_type,
+                dgmcr.Alteration as alteration_type
+            FROM gutmdisorder.drug_gut_microbiota_change_results dgmcr
+            JOIN relationship.has_abundance_change_results_by_drug hacrbd
+            ON dgmcr.index = hacrbd.index
+            WHERE dgmcr.Alteration = 'decrease'
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/drug/{drug_name}/{record_index}" ;
+        rr:class onto:Drug
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:decreases_microbiota_abundance_by_drug ;
+        rr:objectMap [
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}"
+        ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:drug_name ;
+        rr:objectMap [ rr:column "drug_name" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:alteration_type ;
+        rr:objectMap [ rr:column "alteration_type" ; rr:datatype xsd:string ]
+    ] .
+
+# Food entity mapping from abundance change results - 增加列映射信息
+<#FoodEntityMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT relationship as food_name
+            FROM relationship.has_abundance_change_results_by_food
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/food/{food_name}" ;
+        rr:class onto:Food
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:food_name ;
+        rr:objectMap [ rr:column "food_name" ; rr:datatype xsd:string ]
+    ] .
+
+# Drug entity mapping from abundance change results - 增加列映射信息
+<#DrugEntityMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT relationship as drug_name
+            FROM relationship.has_abundance_change_results_by_drug
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/drug/{drug_name}" ;
+        rr:class onto:Drug
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:drug_name ;
+        rr:objectMap [ rr:column "drug_name" ; rr:datatype xsd:string ]
+    ] .
+
+# Microbiota entity mapping from disorder change results
+# 解决 Bug: DisorderChangesMicrobiotaAbundanceMapping 只生成了对象 IRI，
+# 但没有 rdf:type ont:MicrobiotaName 三元组，导致 SPARQL 中的
+# ?microbiota rdf:type ont:MicrobiotaName 永远无法匹配
+<#MicrobiotaFromDisorderChangeMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT h.microbiota_name AS microbiota_name
+            FROM gutmdisorder.disorder_gut_microbiota_change_results d
+            JOIN relationship.has_abundance_change_results_by_disorder h
+                ON h.`index` = d.`index`
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_{microbiota_name}" ;
+        rr:class onto:MicrobiotaName
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ]
+    ] .
+
+# Microbiota entity mapping from food change results
+<#MicrobiotaFromFoodChangeMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT h.microbiota_name AS microbiota_name
+            FROM gutmdisorder.food_gut_microbiota_change_results f
+            JOIN relationship.has_abundance_change_results_by_food h
+                ON h.`index` = f.`index`
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}" ;
+        rr:class onto:MicrobiotaName
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ]
+    ] .
+
+# Microbiota entity mapping from drug change results
+<#MicrobiotaFromDrugChangeMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT h.microbiota_name AS microbiota_name
+            FROM gutmdisorder.drug_gut_microbiota_change_results d
+            JOIN relationship.has_abundance_change_results_by_drug h
+                ON h.`index` = d.`index`
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}" ;
+        rr:class onto:MicrobiotaName
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ]
+    ] .
+
+# 新增：专门处理食物名称到关系列的映射
+<#FoodNameToRelationshipMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT relationship as food_name, relationship
+            FROM relationship.has_abundance_change_results_by_food
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/food/{food_name}" ;
+        rr:class onto:Food
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:food_name ;
+        rr:objectMap [ rr:column "relationship" ; rr:datatype xsd:string ]
+    ] .
+
+# 新增：专门处理药物名称到关系列的映射
+<#DrugNameToRelationshipMapping>
+    rr:logicalTable [
+        rr:sqlQuery """
+            SELECT DISTINCT relationship as drug_name, relationship
+            FROM relationship.has_abundance_change_results_by_drug
+        """
+    ] ;
+    rr:subjectMap [
+        rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/drug/{drug_name}" ;
+        rr:class onto:Drug
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate onto:drug_name ;
+        rr:objectMap [ rr:column "relationship" ; rr:datatype xsd:string ]
+    ] .

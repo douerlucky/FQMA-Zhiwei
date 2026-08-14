@@ -1,0 +1,353 @@
+{
+  "id": "GMQA",
+  "name": "GMQA 肠道微生物数据源",
+  "description": "面向人、小鼠与生猪肠道微生物研究的多源异构数据集。",
+  "default_question": "Which microbiota increase after using the drug Metformin?",
+  "test_data_file": "QAsets/pig_microbiota_query_update.json",
+  "prompt_profile": "GMQA",
+  "ontology": {
+    "path": "ontology/ontology.owl",
+    "name": "GMQA 微生物基因本体",
+    "description": "基因、微生物与代谢物统一语义模型"
+  },
+  "databases": {
+    "neo4j": {
+      "engine": "Neo4j",
+      "database": "neo4j",
+      "display_name": "PGMKG",
+      "routing_priority": 100,
+      "connection": {
+        "uri_env": "FQMA_GMQA_NEO4J_URI",
+        "user_env": "FQMA_GMQA_NEO4J_USER",
+        "password_env": "FQMA_GMQA_NEO4J_PASSWORD"
+      },
+      "native_schema": {
+        "labels": {
+          "MicrobiotaName": {
+            "identity": "name",
+            "rdf_classes": [
+              "MicrobiotaName"
+            ],
+            "properties": {
+              "microbiota_name": "name"
+            }
+          },
+          "Food": {
+            "identity": "food_name",
+            "rdf_classes": [
+              "Food"
+            ],
+            "properties": {
+              "food_name": "food_name",
+              "host_type": "host_type",
+              "alteration_type": "alteration_type",
+              "evidence_score": "evidence_score"
+            }
+          },
+          "Drug": {
+            "identity": "drug_name",
+            "rdf_classes": [
+              "Drug"
+            ],
+            "properties": {
+              "drug_name": "drug_name",
+              "host_type": "host_type",
+              "alteration_type": "alteration_type",
+              "evidence_score": "evidence_score"
+            }
+          },
+          "Disorder": {
+            "identity": "disorder_name",
+            "rdf_classes": [
+              "Disorder"
+            ],
+            "properties": {
+              "disorder_name": "disorder_name",
+              "host_type": "host_type",
+              "alteration_type": "alteration_type",
+              "evidence_score": "evidence_score"
+            }
+          },
+          "GeneName": {
+            "identity": "name",
+            "rdf_classes": [
+              "Gene"
+            ],
+            "properties": {
+              "gene_symbol": "name"
+            }
+          },
+          "FE": {
+            "identity": "name",
+            "rdf_classes": [
+              "FeedEfficiency"
+            ],
+            "properties": {
+              "efficiency_name": "name"
+            }
+          },
+          "MetabolitesName": {
+            "identity": "name",
+            "rdf_classes": [
+              "Metabolite"
+            ],
+            "properties": {
+              "metabolite_name": "name"
+            }
+          },
+          "Phenotype": {
+            "identity": "name",
+            "rdf_classes": [
+              "Phenotype"
+            ],
+            "properties": {
+              "phenotype_name": "name"
+            }
+          }
+        },
+        "relationships": [
+          {
+            "types": [
+              "CHANGES_MICROBIOTA_ABUNDANCE_BY_FOOD"
+            ],
+            "source_label": "Food",
+            "target_label": "MicrobiotaName",
+            "rdf_predicates": [
+              "changes_microbiota_abundance_by_food"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "INCREASES_MICROBIOTA_ABUNDANCE_BY_FOOD"
+            ],
+            "source_label": "Food",
+            "target_label": "MicrobiotaName",
+            "rdf_predicates": [
+              "increases_microbiota_abundance_by_food"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "DECREASES_MICROBIOTA_ABUNDANCE_BY_FOOD"
+            ],
+            "source_label": "Food",
+            "target_label": "MicrobiotaName",
+            "rdf_predicates": [
+              "decreases_microbiota_abundance_by_food"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "CHANGES_MICROBIOTA_ABUNDANCE_BY_DRUG"
+            ],
+            "source_label": "Drug",
+            "target_label": "MicrobiotaName",
+            "rdf_predicates": [
+              "changes_microbiota_abundance_by_drug"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "INCREASES_MICROBIOTA_ABUNDANCE_BY_DRUG"
+            ],
+            "source_label": "Drug",
+            "target_label": "MicrobiotaName",
+            "rdf_predicates": [
+              "increases_microbiota_abundance_by_drug"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "DECREASES_MICROBIOTA_ABUNDANCE_BY_DRUG"
+            ],
+            "source_label": "Drug",
+            "target_label": "MicrobiotaName",
+            "rdf_predicates": [
+              "decreases_microbiota_abundance_by_drug"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "CHANGES_MICROBIOTA_ABUNDANCE_BY_DISORDER"
+            ],
+            "source_label": "Disorder",
+            "target_label": "MicrobiotaName",
+            "rdf_predicates": [
+              "changes_microbiota_abundance_by_disorder"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "ASSOCIATED_WITH"
+            ],
+            "source_label": "MicrobiotaName",
+            "target_label": "Phenotype",
+            "rdf_predicates": [
+              "has_association",
+              "has_phenotype_association"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "significantlyassociated"
+            ],
+            "source_label": "MicrobiotaName",
+            "target_label": "FE",
+            "rdf_predicates": [
+              "correlatedwith_feed_efficiency"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "increase"
+            ],
+            "source_label": "MicrobiotaName",
+            "target_label": "FE",
+            "rdf_predicates": [
+              "increases_feed_efficiency"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "upregulate",
+              "downregulate"
+            ],
+            "source_label": "MicrobiotaName",
+            "target_label": "GeneName",
+            "rdf_predicates": [
+              "changes_gene_expression_by_microbiota"
+            ],
+            "direction": "forward"
+          },
+          {
+            "types": [
+              "produce"
+            ],
+            "source_label": "MicrobiotaName",
+            "target_label": "MetabolitesName",
+            "rdf_predicates": [
+              "generates_metabolite"
+            ],
+            "direction": "forward"
+          }
+        ],
+        "relationship_entities": [
+          {
+            "types": [
+              "ASSOCIATED_WITH"
+            ],
+            "source_label": "MicrobiotaName",
+            "target_label": "Phenotype",
+            "rdf_class": "PhenotypeAssociation",
+            "rdf_classes": [
+              "PhenotypeAssociation",
+              "Association"
+            ],
+            "incoming_predicates": [
+              "has_phenotype_association",
+              "has_association"
+            ],
+            "source_predicates": [
+              "association_source"
+            ],
+            "target_predicates": [
+              "associated_with_phenotype"
+            ],
+            "rdf_properties": {
+              "pvalue": "pvalue",
+              "condition": "condition"
+            }
+          }
+        ]
+      }
+    },
+    "mysql_main": {
+      "engine": "MySQL",
+      "database": "newgutmgene",
+      "display_name": "GutMGene",
+      "routing_priority": 10,
+      "connection": {
+        "host_env": "FQMA_GMQA_MYSQL_HOST",
+        "port_env": "FQMA_GMQA_MYSQL_PORT",
+        "user_env": "FQMA_GMQA_MYSQL_USER",
+        "password_env": "FQMA_GMQA_MYSQL_PASSWORD"
+      },
+      "ontop": {
+        "endpoint_env": "FQMA_GMQA_ONTOP_GUTMGENE_URL"
+      },
+      "mappings": [
+        "mapping/mysql_main/newgutmgene.ttl",
+        "mapping/shared/relationship.ttl"
+      ]
+    },
+    "mysql_disorder": {
+      "engine": "MySQL",
+      "database": "gutmdisorder",
+      "display_name": "GutMDisorder",
+      "routing_priority": 10,
+      "connection": {
+        "host_env": "FQMA_GMQA_MYSQL_HOST",
+        "port_env": "FQMA_GMQA_MYSQL_PORT",
+        "user_env": "FQMA_GMQA_MYSQL_USER",
+        "password_env": "FQMA_GMQA_MYSQL_PASSWORD"
+      },
+      "ontop": {
+        "endpoint_env": "FQMA_GMQA_ONTOP_GUTMDISORDER_URL"
+      },
+      "mappings": [
+        "mapping/mysql_disorder/gutmdisorder.ttl"
+      ]
+    },
+    "postgresql": {
+      "engine": "PostgreSQL",
+      "database": "kegg",
+      "display_name": "KEGG",
+      "routing_priority": 10,
+      "connection": {
+        "host_env": "FQMA_GMQA_POSTGRES_HOST",
+        "port_env": "FQMA_GMQA_POSTGRES_PORT",
+        "user_env": "FQMA_GMQA_POSTGRES_USER",
+        "password_env": "FQMA_GMQA_POSTGRES_PASSWORD"
+      },
+      "ontop": {
+        "endpoint_env": "FQMA_GMQA_ONTOP_KEGG_URL"
+      },
+      "mappings": [
+        "mapping/postgresql/kegg.ttl"
+      ]
+    },
+    "postgresql_complete": {
+      "engine": "PostgreSQL",
+      "database": "kegg_complete",
+      "display_name": "KEGG Complete",
+      "connection": {
+        "host_env": "FQMA_GMQA_POSTGRES_HOST",
+        "port_env": "FQMA_GMQA_POSTGRES_PORT",
+        "user_env": "FQMA_GMQA_POSTGRES_USER",
+        "password_env": "FQMA_GMQA_POSTGRES_PASSWORD"
+      },
+      "ontop": {
+        "endpoint_env": "FQMA_GMQA_ONTOP_KEGG_COMPLETE_URL"
+      },
+      "mappings": [
+        {
+          "path": "mapping/custom/postgresql_complete/GMQA_Auto_Mapping.ttl",
+          "name": "GMQA_Auto_Mapping",
+          "ontology_id": "gmqa__main",
+          "mapping_format": "R2RML / Turtle",
+          "kind": "custom"
+        }
+      ]
+    }
+  }
+}

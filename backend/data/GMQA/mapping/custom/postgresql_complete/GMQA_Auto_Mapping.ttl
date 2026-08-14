@@ -1,0 +1,41 @@
+@prefix rr: <http://www.w3.org/ns/r2rml#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix keggcomplete: <http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#> .
+@base <http://example.com/> .
+
+# === gene_pathway (SR) ===
+<#gene_pathwayMapping> a rr:TriplesMap ;
+    rr:logicalTable [ rr:sqlQuery "SELECT \"gene_id\" , \"pathway_id\" FROM \"gene_pathway\"" ] ;
+    rr:subjectMap [ rr:template "http://example.com/gene/{gene_id}" ; rr:class keggcomplete:Gene ] ;
+    rr:predicateObjectMap [
+        rr:predicate keggcomplete:participates_in_pathway ;
+        rr:objectMap [ rr:template "http://example.com/kegg_pathway/{pathway_id}" ]
+    ] .
+
+# === gene (SE) ===
+<#geneMapping> a rr:TriplesMap ;
+    rr:logicalTable [ rr:sqlQuery "SELECT \"gene_id\" , \"gene_symbol\" FROM \"gene\"" ] ;
+    rr:subjectMap [ rr:template "http://example.com/gene/{gene_id}" ; rr:class keggcomplete:Gene ] ;
+    rr:predicateObjectMap [
+        rr:predicate keggcomplete:gene_symbol ;
+        rr:objectMap [ rr:column "gene_symbol" ; rr:datatype xsd:string ]
+    ] .
+
+# === kegg_pathway (SE) ===
+<#kegg_pathwayMapping> a rr:TriplesMap ;
+    rr:logicalTable [ rr:sqlQuery "SELECT \"pathway_id\" , \"pathway\" , \"network\" , \"brite\" FROM \"kegg_pathway\"" ] ;
+    rr:subjectMap [ rr:template "http://example.com/kegg_pathway/{pathway_id}" ; rr:class keggcomplete:KEGGPathway ] ;
+    rr:predicateObjectMap [
+        rr:predicate keggcomplete:pathway_name ;
+        rr:objectMap [ rr:column "pathway" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate keggcomplete:network_name ;
+        rr:objectMap [ rr:column "network" ; rr:datatype xsd:string ]
+    ] ;
+    rr:predicateObjectMap [
+        rr:predicate keggcomplete:brite_category ;
+        rr:objectMap [ rr:column "brite" ; rr:datatype xsd:string ]
+    ] .
