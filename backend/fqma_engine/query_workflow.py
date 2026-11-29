@@ -325,12 +325,73 @@ class QueryWorkflow:
 
         return graph_builder.compile()
 
+    def _run_typed_study(
+        self,
+        question: str,
+        thinking_callback: Optional[Callable[[str], None]],
+    ) -> Dict[str, Any] | None:
+        # Run the typed study chain only when both semantic gates are enabled.
+        if not (self._ontology_enabled and self._repair_enabled):
+            return None
+        from .study_records import study_chain
+
+        def emit(message: str) -> None:
+            self._emit({"thinking_callback": thinking_callback}, message)
+
+        typed = study_chain(self, question, emit)
+        if not typed:
+            return None
+        subqueries = typed["subqueries"]
+        headers = [item.get("generated_sparql", "") for item in subqueries]
+        (
+            tables,
+            explanation,
+            merged_table,
+            merged_csv,
+            warnings,
+            answer_complete,
+            valid_joint_answer_count,
+        ) = self.aggregator.process(
+            question,
+            typed["converted_queries"],
+            typed["query_results"],
+            header_queries=headers,
+            subqueries=subqueries,
+            degraded_subqueries=[],
+        )
+        emit("结果聚合完成")
+        return {
+            "success": True,
+            "code": 200,
+            "run_options": {
+                "use_ontology": self._ontology_enabled,
+                "use_repair": self._repair_enabled,
+                "strict_switch_isolation": self._strict_switch_isolation,
+            },
+            "subqueries": subqueries,
+            "converted_queries": typed["converted_queries"],
+            "routed_sources": typed["routed_sources"],
+            "query_failures": typed["query_failures"],
+            "results": typed["query_results"],
+            "degraded_subqueries": [],
+            "tables": tables,
+            "merged_table": merged_table,
+            "merged_csv": merged_csv,
+            "explanation": explanation,
+            "aggregation_warnings": warnings,
+            "answer_complete": bool(answer_complete),
+            "valid_joint_answer_count": int(valid_joint_answer_count),
+        }
+
     def run(
         self,
         question: str,
         thinking_callback: Optional[Callable[[str], None]] = None,
     ) -> Dict[str, Any]:
         try:
+            typed_result = self._run_typed_study(question, thinking_callback)
+            if typed_result is not None:
+                return typed_result
             print("当前数据集: " + config.CURRENT_DATASET)
             final_state = self.graph.invoke(
                 {
@@ -585,6 +646,11 @@ class QueryWorkflow:
                 sparql_query, current_subquery.get("question", ""),
                 current_subquery.get("display_question", ""),
             )
+            from fqma_engine.Tools.record_projection import complete_record_projection
+            sparql_query = complete_record_projection(
+                self.query_planner, sparql_query, current_subquery.get("question", ""),
+                state.get("question", ""),
+            )
         # 保留模型第一次生成的原始查询作为消融审计证据。后续形式化修复仍写入
         # current_sparql，但不能反过来覆盖规划卡片，否则界面会把“修复前”和
         # “修复后”显示成同一条语句，掩盖 Rule 1--6 的真实贡献。
@@ -817,6 +883,16 @@ class QueryWorkflow:
                         f"【语义修复｜方向限定去重后】\n{sparql_query}",
                     )
             if self._ontology_enabled:
+                if not dependencies and self.mapping_grounded_repair:
+                    from fqma_engine.Tools.AbundanceObservation import compile_abundance_observation
+                    evidence_query = compile_abundance_observation(
+                        sparql_query, str(state.get("question") or ""),
+                        str(current_subquery.get("display_question") or ""),
+                        self.mapping_grounded_repair.mapping_property_groups,
+                    )
+                    if evidence_query:
+                        sparql_query = evidence_query
+                        self._emit(state, "【丰度观察】按同一来源记录查询微生物、宿主、方向与文献。")
                 annotation_query = complete_annotation_enrichment(
                     sparql_query, dependencies, str(state.get("question", "") or ""),
                     str(current_subquery.get("display_question", "") or ""),

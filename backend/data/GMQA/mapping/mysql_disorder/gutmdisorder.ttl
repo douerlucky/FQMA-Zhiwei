@@ -321,7 +321,7 @@
 <#MicrobiotaFromDisorderChangeMapping>
     rr:logicalTable [
         rr:sqlQuery """
-            SELECT DISTINCT h.microbiota_name AS microbiota_name
+            SELECT DISTINCT h.microbiota_name COLLATE utf8mb4_0900_bin AS microbiota_name
             FROM gutmdisorder.disorder_gut_microbiota_change_results d
             JOIN relationship.has_abundance_change_results_by_disorder h
                 ON h.`index` = d.`index`
@@ -340,7 +340,7 @@
 <#MicrobiotaFromFoodChangeMapping>
     rr:logicalTable [
         rr:sqlQuery """
-            SELECT DISTINCT h.microbiota_name AS microbiota_name
+            SELECT DISTINCT h.microbiota_name COLLATE utf8mb4_0900_bin AS microbiota_name
             FROM gutmdisorder.food_gut_microbiota_change_results f
             JOIN relationship.has_abundance_change_results_by_food h
                 ON h.`index` = f.`index`
@@ -359,7 +359,7 @@
 <#MicrobiotaFromDrugChangeMapping>
     rr:logicalTable [
         rr:sqlQuery """
-            SELECT DISTINCT h.microbiota_name AS microbiota_name
+            SELECT DISTINCT h.microbiota_name COLLATE utf8mb4_0900_bin AS microbiota_name
             FROM gutmdisorder.drug_gut_microbiota_change_results d
             JOIN relationship.has_abundance_change_results_by_drug h
                 ON h.`index` = d.`index`
@@ -407,3 +407,111 @@
         rr:predicate onto:drug_name ;
         rr:objectMap [ rr:column "relationship" ; rr:datatype xsd:string ]
     ] .
+
+<#FoodAbundanceSourceRows> rr:tableName "abundance_food_observation_rows" .
+
+<#FoodAbundanceObservationLink>
+    rr:logicalTable <#FoodAbundanceSourceRows> ;
+    rr:subjectMap [ rr:class onto:Food ; rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/food/{exposure_name}/{record_index}" ] ;
+    rr:predicateObjectMap [ rr:predicate onto:food_name ;
+        rr:objectMap [ rr:column "exposure_name" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:has_abundance_observation ;
+        rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/abundance_observation/food/{record_index}" ] ] .
+
+<#FoodAbundanceObservationDetails>
+    rr:logicalTable <#FoodAbundanceSourceRows> ;
+    rr:subjectMap [ rr:class onto:FoodAbundanceObservation ; rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/abundance_observation/food/{record_index}" ] ;
+    rr:predicateObjectMap [ rr:predicate onto:recorded_microbiota ;
+        rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}" ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:exposure_name ;
+        rr:objectMap [ rr:column "exposure_name" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:recorded_microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:result_microbiota ;
+        rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}" ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:result_index ;
+        rr:objectMap [ rr:column "record_index" ; rr:datatype xsd:integer ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:alteration_type ;
+        rr:objectMap [ rr:column "alteration_type" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:evidence_reference ;
+        rr:objectMap [ rr:column "evidence_reference" ; rr:datatype xsd:string ] ] .
+
+<#DrugAbundanceSourceRows> rr:tableName "abundance_drug_observation_rows" .
+
+<#DrugAbundanceObservationLink>
+    rr:logicalTable <#DrugAbundanceSourceRows> ;
+    rr:subjectMap [ rr:class onto:Drug ; rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/drug/{exposure_name}/{record_index}" ] ;
+    rr:predicateObjectMap [ rr:predicate onto:drug_name ;
+        rr:objectMap [ rr:column "exposure_name" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:has_abundance_observation ;
+        rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/abundance_observation/drug/{record_index}" ] ] .
+
+<#DrugAbundanceObservationDetails>
+    rr:logicalTable <#DrugAbundanceSourceRows> ;
+    rr:subjectMap [ rr:class onto:DrugAbundanceObservation ; rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/abundance_observation/drug/{record_index}" ] ;
+    rr:predicateObjectMap [ rr:predicate onto:recorded_microbiota ;
+        rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}" ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:exposure_name ;
+        rr:objectMap [ rr:column "exposure_name" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:recorded_microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:result_microbiota ;
+        rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}" ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:result_index ;
+        rr:objectMap [ rr:column "record_index" ; rr:datatype xsd:integer ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:alteration_type ;
+        rr:objectMap [ rr:column "alteration_type" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:evidence_reference ;
+        rr:objectMap [ rr:column "evidence_reference" ; rr:datatype xsd:string ] ] .
+
+<#DisorderAbundanceSourceRows> rr:tableName "abundance_disorder_observation_rows" .
+
+<#DisorderAbundanceObservationLink>
+    rr:logicalTable <#DisorderAbundanceSourceRows> ;
+    rr:subjectMap [ rr:class onto:Disorder ; rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#disorder_{exposure_name}_{record_index}" ] ;
+    rr:predicateObjectMap [ rr:predicate onto:disorder_name ;
+        rr:objectMap [ rr:column "exposure_name" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:has_abundance_observation ;
+        rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/abundance_observation/disorder/{record_index}" ] ] .
+
+<#DisorderAbundanceObservationDetails>
+    rr:logicalTable <#DisorderAbundanceSourceRows> ;
+    rr:subjectMap [ rr:class onto:DisorderAbundanceObservation ; rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/abundance_observation/disorder/{record_index}" ] ;
+    rr:predicateObjectMap [ rr:predicate onto:recorded_microbiota ;
+        rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_{microbiota_name}" ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:exposure_name ;
+        rr:objectMap [ rr:column "exposure_name" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:recorded_microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:result_microbiota ;
+        rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_{microbiota_name}" ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:result_index ;
+        rr:objectMap [ rr:column "record_index" ; rr:datatype xsd:integer ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:host_type ;
+        rr:objectMap [ rr:column "host_type" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:alteration_type ;
+        rr:objectMap [ rr:column "alteration_type" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate onto:evidence_reference ;
+        rr:objectMap [ rr:column "evidence_reference" ; rr:datatype xsd:string ] ] .
+
+<#FoodRecordedMicrobiotaIdentity>
+    rr:logicalTable <#FoodAbundanceSourceRows> ;
+    rr:subjectMap [ rr:class onto:MicrobiotaName ; rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}" ] ;
+    rr:predicateObjectMap [ rr:predicate onto:microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ] ] .
+
+<#DrugRecordedMicrobiotaIdentity>
+    rr:logicalTable <#DrugAbundanceSourceRows> ;
+    rr:subjectMap [ rr:class onto:MicrobiotaName ; rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name}" ] ;
+    rr:predicateObjectMap [ rr:predicate onto:microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ] ] .
+
+<#DisorderRecordedMicrobiotaIdentity>
+    rr:logicalTable <#DisorderAbundanceSourceRows> ;
+    rr:subjectMap [ rr:class onto:MicrobiotaName ; rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_{microbiota_name}" ] ;
+    rr:predicateObjectMap [ rr:predicate onto:microbiota_name ;
+        rr:objectMap [ rr:column "microbiota_name" ; rr:datatype xsd:string ] ] .
