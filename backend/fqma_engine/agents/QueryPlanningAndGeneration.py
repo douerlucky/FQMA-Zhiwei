@@ -285,6 +285,7 @@ class QueryPlanner:
         self._plan_datatype_property_aliases: dict[str, set[str]] = {}
         self._plan_datatype_property_domains: dict[str, set[str]] = {}
         self._plan_mapped_record_fields: dict[tuple[str, str], set[str]] = {}
+        self._plan_record_columns = {}
         self._plan_reference_properties: set[str] = set()
         self._plan_key_properties: set[str] = set()
         self._plan_class_key_properties: dict[str, set[str]] = {}
@@ -1556,6 +1557,8 @@ class QueryPlanner:
                     owners = set(mapping_graph.objects(subject_map, URIRef(rr + "class")))
                     if not owners:
                         continue
+                    from fqma_engine.Tools.record_projection import index_record_columns
+                    index_record_columns(self, source_key, mapping_graph, triples_map, subject_map, owners)
                     fields = set()
                     for pom in mapping_graph.objects(triples_map, URIRef(rr + "predicateObjectMap")):
                         fields.update(str(prop) for prop in mapping_graph.objects(pom, rr_predicate))

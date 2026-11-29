@@ -514,4 +514,36 @@
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
   </rdf:Description>
+
+  <owl:ObjectProperty rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#has_abundance_observation">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation"/>
+  </owl:ObjectProperty>
+  <owl:DatatypeProperty rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#exposure_name">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdfs:label xml:lang="zh">暴露实体的原始名称</rdfs:label>
+  </owl:DatatypeProperty>
+  <owl:DatatypeProperty rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#recorded_microbiota_name">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdfs:label xml:lang="zh">本条观察记录的原始微生物名称</rdfs:label>
+  </owl:DatatypeProperty>
+  <owl:Class rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#FoodAbundanceObservation">
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation"/>
+    <owl:hasKey rdf:parseType="Collection"><rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#result_index"/></owl:hasKey>
+  </owl:Class>
+  <owl:Class rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#DrugAbundanceObservation">
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation"/>
+    <owl:hasKey rdf:parseType="Collection"><rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#result_index"/></owl:hasKey>
+  </owl:Class>
+  <owl:Class rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#DisorderAbundanceObservation">
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation"/>
+    <owl:hasKey rdf:parseType="Collection"><rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#result_index"/></owl:hasKey>
+  </owl:Class>
+  <owl:ObjectProperty rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#recorded_microbiota">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:label xml:lang="zh">本条丰度记录的微生物</rdfs:label>
+  </owl:ObjectProperty>
 </rdf:RDF>

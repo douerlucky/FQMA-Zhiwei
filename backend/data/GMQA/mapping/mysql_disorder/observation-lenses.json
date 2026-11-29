@@ -1,0 +1,55 @@
+{
+  "relations": [
+    {
+      "type": "SQLLens",
+      "name": [
+        "abundance_food_observation_rows"
+      ],
+      "query": "SELECT q.record_index, q.exposure_name, q.microbiota_name, q.host_type, q.alteration_type, q.evidence_reference FROM (SELECT d.`index` AS record_index,\n                   h.relationship COLLATE utf8mb4_0900_bin AS exposure_name,\n                   h.microbiota_name COLLATE utf8mb4_0900_bin AS microbiota_name,\n                   d.host_type COLLATE utf8mb4_0900_bin AS host_type,\n                   d.Alteration COLLATE utf8mb4_0900_bin AS alteration_type,\n                   CAST(d.Evidence AS CHAR) AS evidence_reference, COUNT(*) OVER (PARTITION BY d.`index`) AS source_count\n            FROM gutmdisorder.food_gut_microbiota_change_results d\n            JOIN relationship.has_abundance_change_results_by_food h\n              ON BINARY h.`index` = BINARY CAST(d.`index` AS CHAR)) q WHERE q.source_count = 1",
+      "uniqueConstraints": {
+        "added": [
+          {
+            "name": "abundance_food_observation_rows_record_uc",
+            "determinants": [
+              "record_index"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "SQLLens",
+      "name": [
+        "abundance_drug_observation_rows"
+      ],
+      "query": "SELECT q.record_index, q.exposure_name, q.microbiota_name, q.host_type, q.alteration_type, q.evidence_reference FROM (SELECT d.`index` AS record_index,\n                   h.relationship COLLATE utf8mb4_0900_bin AS exposure_name,\n                   h.microbiota_name COLLATE utf8mb4_0900_bin AS microbiota_name,\n                   d.host_type COLLATE utf8mb4_0900_bin AS host_type,\n                   d.Alteration COLLATE utf8mb4_0900_bin AS alteration_type,\n                   CAST(d.Evidence AS CHAR) AS evidence_reference, COUNT(*) OVER (PARTITION BY d.`index`) AS source_count\n            FROM gutmdisorder.drug_gut_microbiota_change_results d\n            JOIN relationship.has_abundance_change_results_by_drug h\n              ON BINARY h.`index` = BINARY CAST(d.`index` AS CHAR)) q WHERE q.source_count = 1",
+      "uniqueConstraints": {
+        "added": [
+          {
+            "name": "abundance_drug_observation_rows_record_uc",
+            "determinants": [
+              "record_index"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "type": "SQLLens",
+      "name": [
+        "abundance_disorder_observation_rows"
+      ],
+      "query": "SELECT q.record_index, q.exposure_name, q.microbiota_name, q.host_type, q.alteration_type, q.evidence_reference FROM (SELECT d.`index` AS record_index,\n                   h.relationship COLLATE utf8mb4_0900_bin AS exposure_name,\n                   h.microbiota_name COLLATE utf8mb4_0900_bin AS microbiota_name,\n                   d.host_type COLLATE utf8mb4_0900_bin AS host_type,\n                   d.Alteration COLLATE utf8mb4_0900_bin AS alteration_type,\n                   CAST(d.Evidence AS CHAR) AS evidence_reference, COUNT(*) OVER (PARTITION BY d.`index`) AS source_count\n            FROM gutmdisorder.disorder_gut_microbiota_change_results d\n            JOIN relationship.has_abundance_change_results_by_disorder h\n              ON BINARY h.`index` = BINARY CAST(d.`index` AS CHAR)) q WHERE q.source_count = 1",
+      "uniqueConstraints": {
+        "added": [
+          {
+            "name": "abundance_disorder_observation_rows_record_uc",
+            "determinants": [
+              "record_index"
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

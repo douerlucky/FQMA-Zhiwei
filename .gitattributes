@@ -1,2 +1,12 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Reproduce the frozen evaluation checkout on Windows and Linux.
+/backend/fqma_engine/agents/QueryPlanningAndGeneration.py text eol=crlf
+/backend/fqma_engine/Tools/record_projection.py text eol=crlf
+/backend/fqma_engine/Tools/AbundanceObservation.py text eol=lf
+/backend/fqma_engine/query_workflow.py text eol=lf
+/backend/data/GMQA/mapping/mysql_disorder/gutmdisorder.ttl text eol=lf
+/backend/data/GMQA/ontology/ontology.owl text eol=lf
+/backend/data/GMQA/mapping/mysql_disorder/observation-lenses.json text eol=lf
+/tools/gmqa-evaluation/round3/*.py text eol=lf

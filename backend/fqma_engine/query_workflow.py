@@ -585,6 +585,11 @@ class QueryWorkflow:
                 sparql_query, current_subquery.get("question", ""),
                 current_subquery.get("display_question", ""),
             )
+            from fqma_engine.Tools.record_projection import complete_record_projection
+            sparql_query = complete_record_projection(
+                self.query_planner, sparql_query, current_subquery.get("question", ""),
+                state.get("question", ""),
+            )
         # 保留模型第一次生成的原始查询作为消融审计证据。后续形式化修复仍写入
         # current_sparql，但不能反过来覆盖规划卡片，否则界面会把“修复前”和
         # “修复后”显示成同一条语句，掩盖 Rule 1--6 的真实贡献。
@@ -817,6 +822,16 @@ class QueryWorkflow:
                         f"【语义修复｜方向限定去重后】\n{sparql_query}",
                     )
             if self._ontology_enabled:
+                if not dependencies and self.mapping_grounded_repair:
+                    from fqma_engine.Tools.AbundanceObservation import compile_abundance_observation
+                    evidence_query = compile_abundance_observation(
+                        sparql_query, str(state.get("question") or ""),
+                        str(current_subquery.get("display_question") or ""),
+                        self.mapping_grounded_repair.mapping_property_groups,
+                    )
+                    if evidence_query:
+                        sparql_query = evidence_query
+                        self._emit(state, "【丰度观察】按同一来源记录查询微生物、宿主、方向与文献。")
                 annotation_query = complete_annotation_enrichment(
                     sparql_query, dependencies, str(state.get("question", "") or ""),
                     str(current_subquery.get("display_question", "") or ""),
