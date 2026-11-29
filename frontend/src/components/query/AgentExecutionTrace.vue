@@ -26,7 +26,7 @@
     <div class="trace-collapse" :class="{ collapsed }">
       <div class="trace-collapse-inner">
         <div class="trace-content">
-          <section v-if="!visibleRuns.length" class="preparing-state">
+          <section v-if="running && !visibleRuns.length" class="preparing-state">
             <span class="preparing-spinner"></span>
             <div>
               <strong>正在准备查询环境</strong>
@@ -34,367 +34,357 @@
             </div>
           </section>
 
-          <TransitionGroup name="agent-stream" tag="div" class="agent-stack-list">
-            <div
-              v-for="(run, index) in visibleRuns"
-              :key="run.key"
-              class="agent-run"
-              :class="{ current: run.isCurrent }"
-              :data-current-agent="run.isCurrent ? 'true' : null"
+          <div class="trace-groups">
+            <section
+              v-for="group in traceGroups"
+              :key="group.key"
+              :class="{ 'trace-step': group.step }"
+              :data-trace-step="group.step?.id"
+              :data-result-count="group.step?.resultCount ?? undefined"
             >
-              <article
-                class="agent-panel"
-                :class="[
-                  `status-${runStatus(run)}`,
-                  { expanded: isRunOpen(run) },
-                ]"
-                :style="agentStyle(run.meta)"
+              <button
+                v-if="group.step"
+                type="button"
+                class="trace-step-toggle"
+                :aria-expanded="isGroupOpen(group)"
+                @click="toggleGroup(group)"
               >
-                <button
-                  class="agent-panel-head"
-                  type="button"
-                  :aria-expanded="String(isRunOpen(run))"
-                  @click="toggleRun(run)"
-                >
-                  <span class="agent-identity">
-                    <span class="agent-icon" aria-hidden="true">
-                      <svg v-if="run.agent === 'planning'" viewBox="0 0 24 24">
-                        <circle cx="6" cy="6" r="2.25" />
-                        <circle cx="18" cy="7" r="2.25" />
-                        <circle cx="12" cy="18" r="2.25" />
-                        <path d="m8 7 8 0M7.4 8l3.4 7.8M16.8 9l-3.4 6.8" />
-                      </svg>
-                      <svg v-else-if="run.agent === 'repair'" viewBox="0 0 24 24">
-                        <path d="M12 3 19 6v5c0 4.7-2.8 8-7 10-4.2-2-7-5.3-7-10V6l7-3Z" />
-                        <path d="m8.5 12 2.2 2.2 4.8-5" />
-                      </svg>
-                      <svg v-else-if="run.agent === 'adaptive'" viewBox="0 0 24 24">
-                        <path d="M4 7h5c4.5 0 4.5 10 9 10h2" />
-                        <path d="m17 14 3 3-3 3M4 17h5c1.7 0 2.8-1.4 3.8-3M15 7h5M17 4l3 3-3 3" />
-                      </svg>
-                      <svg v-else viewBox="0 0 24 24">
-                        <path d="m12 3 8 4-8 4-8-4 8-4Z" />
-                        <path d="m4 12 8 4 8-4M4 17l8 4 8-4" />
-                      </svg>
-                    </span>
-                    <span class="agent-name">
-                      <strong>{{ run.meta.name }}</strong>
-                      <small v-if="run.subquery">Q{{ run.subquery }}</small>
-                    </span>
-                  </span>
-
-                  <span class="agent-head-meta">
-                    <span class="agent-summary">{{ runSummary(run) }}</span>
-                    <span class="agent-state">
-                      <i></i>{{ runStatusLabel(run) }}
-                    </span>
-                    <svg class="agent-chevron" viewBox="0 0 20 20" aria-hidden="true">
-                      <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                    </svg>
-                  </span>
-                </button>
-
+                <span class="trace-step-id">Q{{ group.step.id }}</span>
+                <span class="trace-step-copy">
+                  <strong>{{ group.step.naturalQuestion || '子查询 ' + group.step.id }}</strong>
+                  <small v-if="stepContext(group.step)">{{ stepContext(group.step) }}</small>
+                </span>
+                <span class="trace-step-state">
+                  {{ stepStatus(group) }}<template v-if="group.step.resultCount !== null"> · {{ group.step.resultCount }} 行</template>
+                </span>
+                <svg class="agent-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 7.5 4.5 4.5 4.5-4.5" /></svg>
+              </button>
+              <div v-if="!group.step || isGroupOpen(group)" :class="{ 'trace-step-body': group.step }">
                 <div
-                  class="agent-panel-collapse"
-                  :class="{ collapsed: !isRunOpen(run) }"
+                  v-for="run in group.runs"
+                  :key="run.key"
+                  class="agent-run"
+                  :class="{ current: run.isCurrent }"
+                  :data-current-agent="run.isCurrent ? 'true' : null"
                 >
-                  <div class="agent-panel-collapse-inner">
-                    <div class="agent-panel-body">
-                      <template v-if="run.agent === 'planning'">
-                        <section v-if="run.index === 0" class="operation-block operation-overview">
-                          <div class="operation-label">
-                            <span>01</span>
-                            <div>
-                              <strong>任务分解与意图识别</strong>
-                              <small>
-                                {{
-                                  emptyPlanningFailure
-                                    ? emptyPlanningFailure.overview
-                                    : model.totalSubqueries
-                                    ? `分解为 ${model.totalSubqueries} 个具有依赖关系的子问题`
-                                    : "正在理解复杂问题并规划查询链"
-                                }}
-                              </small>
-                            </div>
-                          </div>
+                  <article
+                    class="agent-panel"
+                    :class="[
+                      `status-${runStatus(run)}`,
+                      { expanded: isRunOpen(run) },
+                    ]"
+                    :style="agentStyle(run.meta)"
+                  >
+                    <button
+                      class="agent-panel-head"
+                      type="button"
+                      :aria-expanded="String(isRunOpen(run))"
+                      @click="toggleRun(run)"
+                    >
+                      <span class="agent-identity">
+                        <span class="agent-icon" aria-hidden="true">
+                          <svg v-if="run.agent === 'planning'" viewBox="0 0 24 24">
+                            <circle cx="6" cy="6" r="2.25" />
+                            <circle cx="18" cy="7" r="2.25" />
+                            <circle cx="12" cy="18" r="2.25" />
+                            <path d="m8 7 8 0M7.4 8l3.4 7.8M16.8 9l-3.4 6.8" />
+                          </svg>
+                          <svg v-else-if="run.agent === 'repair'" viewBox="0 0 24 24">
+                            <path d="M12 3 19 6v5c0 4.7-2.8 8-7 10-4.2-2-7-5.3-7-10V6l7-3Z" />
+                            <path d="m8.5 12 2.2 2.2 4.8-5" />
+                          </svg>
+                          <svg v-else-if="run.agent === 'adaptive'" viewBox="0 0 24 24">
+                            <path d="M4 7h5c4.5 0 4.5 10 9 10h2" />
+                            <path d="m17 14 3 3-3 3M4 17h5c1.7 0 2.8-1.4 3.8-3M15 7h5M17 4l3 3-3 3" />
+                          </svg>
+                          <svg v-else viewBox="0 0 24 24">
+                            <path d="m12 3 8 4-8 4-8-4 8-4Z" />
+                            <path d="m4 12 8 4 8-4M4 17l8 4 8-4" />
+                          </svg>
+                        </span>
+                        <span class="agent-name">
+                          <strong>{{ run.meta.name }}</strong>
+                        </span>
+                      </span>
 
-                          <div v-if="question" class="root-question">
-                            <span>原始复杂问题</span>
-                            <p>{{ question }}</p>
-                          </div>
+                      <span class="agent-head-meta">
+                        <span class="agent-summary">{{ runSummary(run) }}</span>
+                        <span class="agent-state">
+                          <i></i>{{ runStatusLabel(run) }}
+                        </span>
+                        <svg class="agent-chevron" viewBox="0 0 20 20" aria-hidden="true">
+                          <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
+                        </svg>
+                      </span>
+                    </button>
 
-                          <div v-if="dependencyEdges.length" class="dependency-flow">
-                            <strong>子任务依赖</strong>
-                            <span
-                              v-for="edge in dependencyEdges"
-                              :key="`${edge.from}-${edge.to}`"
-                            >
-                              Q{{ edge.from }}
-                              <svg viewBox="0 0 28 12" aria-hidden="true">
-                                <path d="M1 6h24M20 1l5 5-5 5" />
-                              </svg>
-                              Q{{ edge.to }}
-                            </span>
-                          </div>
+                    <div
+                      class="agent-panel-collapse"
+                      :class="{ collapsed: !isRunOpen(run) }"
+                    >
+                      <div class="agent-panel-collapse-inner">
+                        <div class="agent-panel-body">
+                          <template v-if="run.agent === 'planning'">
+                            <section v-if="run.index === 0" class="operation-block operation-overview">
+                              <div class="operation-label">
+                                <span>01</span>
+                                <div>
+                                  <strong>任务分解与意图识别</strong>
+                                  <small>
+                                    {{
+                                      emptyPlanningFailure
+                                        ? emptyPlanningFailure.overview
+                                        : model.totalSubqueries
+                                        ? `分解为 ${model.totalSubqueries} 个具有依赖关系的子问题`
+                                        : "正在理解复杂问题并规划查询链"
+                                    }}
+                                  </small>
+                                </div>
+                              </div>
 
-                          <div v-if="displaySubqueries.length" class="subquery-grid">
-                            <article
-                              v-for="subquery in displaySubqueries"
-                              :key="`plan-${subquery.id}`"
-                              class="subquery-card"
-                            >
-                              <div>
-                                <b>Q{{ subquery.id }}</b>
-                                <span v-if="subquery.dependencies.length">
-                                  依赖 Q{{ subquery.dependencies.join("、Q") }}
+                              <div v-if="question" class="root-question">
+                                <span>原始复杂问题</span>
+                                <p>{{ question }}</p>
+                              </div>
+
+                              <div v-if="dependencyEdges.length" class="dependency-flow">
+                                <strong>子任务依赖</strong>
+                                <span
+                                  v-for="edge in dependencyEdges"
+                                  :key="`${edge.from}-${edge.to}`"
+                                >
+                                  Q{{ edge.from }}
+                                  <svg viewBox="0 0 28 12" aria-hidden="true">
+                                    <path d="M1 6h24M20 1l5 5-5 5" />
+                                  </svg>
+                                  Q{{ edge.to }}
                                 </span>
-                                <span v-else>无前置依赖</span>
                               </div>
-                              <p>{{ subquery.displayQuestion }}</p>
-                            </article>
-                          </div>
-                          <p v-else class="empty-operation">
-                            {{ emptyPlanningFailure?.empty || "等待任务分解结果…" }}
-                          </p>
-                        </section>
 
-                        <section
-                          v-for="subquery in planningSubqueriesForRun(run)"
-                          :key="`sparql-${subquery.id}`"
-                          class="operation-block"
-                        >
-                          <div class="operation-title-row">
-                            <div>
-                              <span class="operation-index">Q{{ subquery.id }}</span>
-                              <strong>生成的 SPARQL 查询</strong>
-                            </div>
-                            <span class="success-chip">已生成</span>
-                          </div>
-                          <pre class="query-code"><code>{{ subquery.sparql }}</code></pre>
-                        </section>
-                        <p
-                          v-if="run.subquery && !planningSubqueriesForRun(run).length"
-                          class="empty-operation"
-                        >
-                          正在为 Q{{ run.subquery }} 生成 SPARQL 查询…
-                        </p>
-                      </template>
+                              <div v-if="displaySubqueries.length" class="subquery-grid">
+                                <article
+                                  v-for="subquery in displaySubqueries"
+                                  :key="`plan-${subquery.id}`"
+                                  class="subquery-card"
+                                >
+                                  <div>
+                                    <b>Q{{ subquery.id }}</b>
+                                    <span v-if="subquery.dependencies.length">
+                                      依赖 Q{{ subquery.dependencies.join("、Q") }}
+                                    </span>
+                                    <span v-else>无前置依赖</span>
+                                  </div>
+                                  <p>{{ subquery.displayQuestion }}</p>
+                                </article>
+                              </div>
+                              <p v-else class="empty-operation">
+                                {{ emptyPlanningFailure?.empty || "等待任务分解结果…" }}
+                              </p>
+                            </section>
 
-                      <template v-else-if="run.agent === 'repair'">
-                        <section
-                          v-for="subquery in repairSubqueriesForRun(run)"
-                          :key="`repair-${subquery.id}`"
-                          class="operation-block"
-                        >
-                          <div class="operation-title-row">
-                            <div>
-                              <span class="operation-index">Q{{ subquery.id }}</span>
-                              <strong>依据一阶逻辑规则检查语义与语法</strong>
-                            </div>
-                            <span
-                              class="status-chip"
-                              :class="`is-${subquery.validationStatus}`"
+                            <section
+                              v-for="subquery in planningSubqueriesForRun(run)"
+                              :key="`sparql-${subquery.id}`"
+                              class="operation-block"
                             >
-                              {{ validationLabel(subquery) }}
-                            </span>
-                          </div>
-                          <p class="operation-description">
-                            {{ subquery.validationSummary || "正在执行一阶逻辑规则检查…" }}
-                          </p>
+                              <div class="operation-title-row">
+                                <div>
+                                  <span class="operation-index">Q{{ subquery.id }}</span>
+                                  <strong>生成的 SPARQL 查询</strong>
+                                </div>
+                                <span class="success-chip">已生成</span>
+                              </div>
+                              <pre class="query-code"><code>{{ subquery.sparql }}</code></pre>
+                            </section>
+                            <p
+                              v-if="run.subquery && !planningSubqueriesForRun(run).length"
+                              class="empty-operation"
+                            >
+                              正在为 Q{{ run.subquery }} 生成 SPARQL 查询…
+                            </p>
+                          </template>
 
-                          <div
-                            v-if="subquery.repairStatus !== 'none'"
-                            class="repair-result"
-                          >
-                            <div class="repair-title">
-                              <strong>
-                                {{
-                                  subquery.repairStatus === "running"
-                                    ? `检测到下列冲突，正在第 ${subquery.repairAttempts || 1} 次修复`
-                                    : subquery.repairStatus === "unrecorded"
-                                      ? "执行前查询发生过改写"
-                                      : `第 ${subquery.repairAttempts || 1} 次修复完成`
-                                }}
-                              </strong>
-                              <small>
-                                {{
-                                  subquery.repairStatus === "running"
-                                    ? "正在依据一阶逻辑规则生成修复候选"
-                                    : subquery.repairStatus === "unrecorded"
-                                      ? "旧历史无法确认冲突或修复轮次"
-                                      : "已通过一阶逻辑规则复检"
-                                }}
-                              </small>
-                            </div>
-                            <div v-if="subquery.repairIssues.length" class="repair-evidence">
-                              <span>检测到的冲突</span>
-                              <ul>
-                                <li v-for="issue in subquery.repairIssues" :key="issue">
-                                  {{ formatRepairIssue(issue) }}
-                                </li>
-                              </ul>
-                            </div>
-                            <div
-                              v-if="subquery.repairIssues.length || subquery.repairAction"
-                              class="repair-action"
+                          <template v-else-if="run.agent === 'repair'">
+                            <section
+                              v-for="subquery in repairSubqueriesForRun(run)"
+                              :key="`repair-${subquery.id}`"
+                              class="operation-block"
                             >
-                              <span>{{ subquery.repairStatus === "unrecorded" ? "改写说明" : "修复动作" }}</span>
-                              <p>{{ repairActionSummary(subquery) }}</p>
-                            </div>
-                            <div
-                              v-if="subquery.repairedSparql"
-                              class="repair-query-comparison"
+                              <div class="operation-title-row">
+                                <div>
+                                  <span class="operation-index">Q{{ subquery.id }}</span>
+                                  <strong>依据一阶逻辑规则检查语义与语法</strong>
+                                </div>
+                                <span
+                                  class="status-chip"
+                                  :class="`is-${subquery.validationStatus}`"
+                                >
+                                  {{ validationLabel(subquery) }}
+                                </span>
+                              </div>
+                              <p class="operation-description">
+                                {{ subquery.validationSummary || "正在执行一阶逻辑规则检查…" }}
+                              </p>
+
+                              <div
+                                v-if="subquery.repairStatus !== 'none'"
+                                class="repair-result"
+                              >
+                                <div class="repair-title">
+                                  <strong>
+                                    {{
+                                      subquery.repairStatus === "running"
+                                        ? `检测到下列冲突，正在第 ${subquery.repairAttempts || 1} 次修复`
+                                        : subquery.repairStatus === "unrecorded"
+                                          ? "执行前查询发生过改写"
+                                          : `第 ${subquery.repairAttempts || 1} 次修复完成`
+                                    }}
+                                  </strong>
+                                  <small>
+                                    {{
+                                      subquery.repairStatus === "running"
+                                        ? "正在依据一阶逻辑规则生成修复候选"
+                                        : subquery.repairStatus === "unrecorded"
+                                          ? "旧历史无法确认冲突或修复轮次"
+                                          : "已通过一阶逻辑规则复检"
+                                    }}
+                                  </small>
+                                </div>
+                                <div v-if="subquery.repairIssues.length" class="repair-evidence">
+                                  <span>检测到的冲突</span>
+                                  <ul>
+                                    <li v-for="issue in subquery.repairIssues" :key="issue">
+                                      {{ formatRepairIssue(issue) }}
+                                    </li>
+                                  </ul>
+                                </div>
+                                <div
+                                  v-if="subquery.repairIssues.length || subquery.repairAction"
+                                  class="repair-action"
+                                >
+                                  <span>{{ subquery.repairStatus === "unrecorded" ? "改写说明" : "修复动作" }}</span>
+                                  <p>{{ repairActionSummary(subquery) }}</p>
+                                </div>
+                                <div
+                                  v-if="subquery.repairedSparql"
+                                  class="repair-query-comparison"
+                                >
+                                  <div>
+                                    <span>{{ subquery.repairStatus === "unrecorded" ? "初始 SPARQL" : "修复前 SPARQL" }}</span>
+                                    <pre class="query-code"><code>{{ subquery.sparql }}</code></pre>
+                                  </div>
+                                  <div>
+                                    <span>{{ subquery.repairStatus === "unrecorded" ? "最终语义查询（SPARQL）" : "修复后 SPARQL" }}</span>
+                                    <pre class="query-code"><code>{{ subquery.repairedSparql }}</code></pre>
+                                  </div>
+                                </div>
+                              </div>
+                            </section>
+                          </template>
+
+                          <template v-else-if="run.agent === 'adaptive'">
+                            <section
+                              v-for="subquery in adaptiveSubqueriesForRun(run)"
+                              :key="`route-${subquery.id}`"
+                              class="operation-block"
                             >
+                              <div class="operation-title-row">
+                                <div>
+                                  <span class="operation-index">Q{{ subquery.id }}</span>
+                                  <strong>子查询调度、路由、转换与执行</strong>
+                                </div>
+                                <span class="database-chip">{{ subquery.database || "路由中" }}</span>
+                              </div>
+                              <div v-if="subquery.native.text && !subquery.routeFailure" class="converted-query" data-native-query>
+                                <span>{{ subquery.native.label }} · {{ subquery.native.note }}</span>
+                                <pre class="query-code"><code>{{ queryText(subquery) }}</code></pre>
+                                <button
+                                  v-if="hasLongQuery(subquery)"
+                                  class="query-expand-button"
+                                  type="button"
+                                  :aria-expanded="String(Boolean(expandedQueries[subquery.id]))"
+                                  @click="toggleQuery(subquery.id)"
+                                >
+                                  {{ expandedQueries[subquery.id] ? "收起完整语句" : `展开完整 ${subquery.native.label}` }}
+                                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                                    <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
+                                  </svg>
+                                </button>
+                              </div>
+                              <div v-else-if="subquery.routeFailure" class="route-failure-card">
+                                <strong>{{ routeFailureTitle(subquery.routeFailure) }}</strong>
+                                <p>{{ routeFailureDescription(subquery.routeFailure) }}</p>
+                                <code>{{ subquery.routeFailure.code }}</code>
+                              </div>
+                              <p v-else class="operation-description">
+                                {{ running && run.isCurrent && subquery.executionStatus !== "done"
+                                  ? (subquery.database ? "正在等待数据库查询语句…" : "正在选择目标数据库…")
+                                  : subquery.native.note }}
+                              </p>
+
+                              <div
+                                v-if="['running', 'done', 'blocked'].includes(subquery.executionStatus)"
+                                class="execution-summary"
+                              >
+                                <span :class="{ running: subquery.executionStatus === 'running' }">
+                                  <i></i>{{ executionLabel(subquery) }}
+                                </span>
+                                <strong v-if="subquery.resultCount !== null">
+                                  {{ subquery.resultCount }} <small>条记录</small>
+                                </strong>
+                                <button
+                                  v-if="subquery.rows.length"
+                                  type="button"
+                                  :aria-expanded="String(Boolean(expandedResults[subquery.id]))"
+                                  @click="toggleResult(subquery.id)"
+                                >
+                                  {{ expandedResults[subquery.id] ? "收起具体值" : "查看具体值" }}
+                                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                                    <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
+                                  </svg>
+                                </button>
+                              </div>
+
+                              <div
+                                v-if="isRunOpen(run) && expandedResults[subquery.id] && subquery.rows.length"
+                                class="trace-result-table"
+                              >
+                                <ResultDataTable
+                                  :columns="resultColumns(subquery)"
+                                  :rows="subquery.rows"
+                                  :label="'Q' + subquery.id + ' 查询返回'"
+                                />
+                              </div>
+                            </section>
+                          </template>
+
+                          <template v-else>
+                            <section class="aggregation-card">
+                              <span class="aggregation-icon" aria-hidden="true">Σ</span>
                               <div>
-                                <span>{{ subquery.repairStatus === "unrecorded" ? "初始 SPARQL" : "修复前 SPARQL" }}</span>
-                                <pre class="query-code"><code>{{ subquery.sparql }}</code></pre>
+                                <strong>{{ aggregationTitle }}</strong>
+                                <p>{{ aggregationDescription }}</p>
                               </div>
-                              <div>
-                                <span>{{ subquery.repairStatus === "unrecorded" ? "最终执行 SPARQL" : "修复后 SPARQL" }}</span>
-                                <pre class="query-code"><code>{{ subquery.repairedSparql }}</code></pre>
-                              </div>
-                            </div>
-                          </div>
-                        </section>
-                      </template>
-
-                      <template v-else-if="run.agent === 'adaptive'">
-                        <section
-                          v-for="subquery in adaptiveSubqueriesForRun(run)"
-                          :key="`route-${subquery.id}`"
-                          class="operation-block"
-                        >
-                          <div class="operation-title-row">
-                            <div>
-                              <span class="operation-index">Q{{ subquery.id }}</span>
-                              <strong>子查询调度、路由、转换与执行</strong>
-                            </div>
-                            <span class="database-chip">{{ subquery.database || "路由中" }}</span>
-                          </div>
-                          <div v-if="subquery.convertedQuery" class="converted-query">
-                            <span>{{ subquery.queryLanguage }}</span>
-                            <pre class="query-code"><code>{{ queryText(subquery) }}</code></pre>
-                            <button
-                              v-if="hasLongQuery(subquery)"
-                              class="query-expand-button"
-                              type="button"
-                              :aria-expanded="String(Boolean(expandedQueries[subquery.id]))"
-                              @click="toggleQuery(subquery.id)"
-                            >
-                              {{ expandedQueries[subquery.id] ? "收起完整语句" : `展开完整 ${subquery.queryLanguage}` }}
-                              <svg viewBox="0 0 20 20" aria-hidden="true">
-                                <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                              </svg>
-                            </button>
-                          </div>
-                          <div v-else-if="subquery.routeFailure" class="route-failure-card">
-                            <strong>{{ routeFailureTitle(subquery.routeFailure) }}</strong>
-                            <p>{{ routeFailureDescription(subquery.routeFailure) }}</p>
-                            <code>{{ subquery.routeFailure.code }}</code>
-                          </div>
-                          <p v-else class="operation-description">
-                            正在依据本体映射选择目标数据库…
-                          </p>
-
-                          <div
-                            v-if="subquery.executionStatus !== 'pending'"
-                            class="execution-summary"
-                          >
-                            <span :class="{ running: subquery.executionStatus === 'running' }">
-                              <i></i>{{ executionLabel(subquery) }}
-                            </span>
-                            <strong v-if="subquery.resultCount !== null">
-                              {{ subquery.resultCount }} <small>条记录</small>
-                            </strong>
-                            <button
-                              v-if="subquery.rows.length"
-                              type="button"
-                              :aria-expanded="String(Boolean(expandedResults[subquery.id]))"
-                              @click="toggleResult(subquery.id)"
-                            >
-                              {{ expandedResults[subquery.id] ? "收起具体值" : "查看具体值" }}
-                              <svg viewBox="0 0 20 20" aria-hidden="true">
-                                <path d="m5.5 7.5 4.5 4.5 4.5-4.5" />
-                              </svg>
-                            </button>
-                          </div>
-
-                          <div
-                            v-if="subquery.rows.length"
-                            class="result-values-collapse"
-                            :class="{ collapsed: !expandedResults[subquery.id] }"
-                          >
-                            <div class="result-values-collapse-inner">
-                              <div class="result-values">
-                                <table>
-                                  <thead>
-                                    <tr>
-                                      <th
-                                        v-for="column in resultColumns(subquery)"
-                                        :key="column"
-                                      >
-                                        {{ column }}
-                                      </th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    <tr
-                                      v-for="(row, rowIndex) in visibleRows(subquery)"
-                                      :key="rowIndex"
-                                    >
-                                      <td
-                                        v-for="(cell, cellIndex) in normalizeRow(row)"
-                                        :key="cellIndex"
-                                      >
-                                        {{ formatCell(cell) }}
-                                      </td>
-                                    </tr>
-                                  </tbody>
-                                </table>
-                                <small v-if="subquery.rows.length > 50">
-                                  共 {{ subquery.rows.length }} 条，当前展示前 50 条。
-                                </small>
-                              </div>
-                            </div>
-                          </div>
-                        </section>
-                      </template>
-
-                      <template v-else>
-                        <section class="aggregation-card">
-                          <span class="aggregation-icon" aria-hidden="true">Σ</span>
-                          <div>
-                            <strong>{{ aggregationTitle }}</strong>
-                            <p>{{ aggregationDescription }}</p>
-                          </div>
-                          <span
-                            class="status-chip"
-                            :class="model.aggregationWarnings.length ? 'is-failed' : `is-${model.aggregationStatus}`"
-                          >
-                            {{ aggregationStatusLabel }}
-                          </span>
-                        </section>
-                      </template>
+                              <span
+                                class="status-chip"
+                                :class="model.aggregationWarnings.length ? 'is-failed' : `is-${model.aggregationStatus}`"
+                              >
+                                {{ aggregationStatusLabel }}
+                              </span>
+                            </section>
+                          </template>
+                        </div>
+                      </div>
                     </div>
-                  </div>
-                </div>
-              </article>
+                  </article>
 
-              <div
-                v-if="index < visibleRuns.length - 1"
-                class="agent-connector"
-                :class="{ reached: true }"
-              >
-                <span></span>
-                <small>
-                  {{ run.meta.shortName }} → {{ visibleRuns[index + 1].meta.shortName }}
-                  <template v-if="visibleRuns[index + 1].subquery">
-                    · Q{{ visibleRuns[index + 1].subquery }}
-                  </template>
-                </small>
+                </div>
+                <p v-if="!group.runs.length" class="empty-operation">
+                  {{ running ? "等待执行" : "未记录执行阶段" }}
+                </p>
               </div>
-            </div>
-          </TransitionGroup>
+            </section>
+          </div>
 
           <p class="audit-note">
             此处仅展示面向用户的阶段摘要；完整执行日志保留在管理员日志审计中。
@@ -407,9 +397,12 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from "vue";
+import ResultDataTable from "./ResultDataTable.vue";
+import { nativeQueryPresentation } from "../../utils/nativeQueryPresentation.js";
 import { getEmptyPlanningFailureCopy } from "../../utils/executionTracePresentation.js";
 import {
   hasCanonicalExecutionTrace,
+  resolveThinkingTrace,
   inferHistoricalRewrite,
 } from "../../utils/queryHistoryTrace.js";
 
@@ -481,6 +474,7 @@ const agentById = Object.fromEntries(agents.map((agent) => [agent.id, agent]));
 // 每一次智能体接管工作流都是独立运行实例；同一智能体处理 Q1、Q2、Q3 时
 // 会在纵向链中重复出现，不再把多个子查询合并到一个固定卡片。
 const openRuns = reactive({});
+const openSteps = reactive({});
 const expandedResults = reactive({});
 const expandedQueries = reactive({});
 // 用户正在查看某个节点时，不能被后续流式事件强制切走或收起。
@@ -506,7 +500,10 @@ function createSubquery(id) {
     database: "",
     adapter: "",
     convertedQuery: "",
-    queryLanguage: "SQL / Cypher",
+    finalSparql: "",
+    columns: [],
+    nativeRecord: null,
+    routedSource: "",
     executionStatus: "pending",
     routeFailure: null,
     resultCount: null,
@@ -540,20 +537,6 @@ function readNaturalQuestion(payload) {
     if (normalized) return normalized;
   }
   return "";
-}
-
-function inferLanguage(query, database, adapter = "") {
-  const source = `${database || ""} ${adapter || ""} ${query || ""}`.toLowerCase();
-  if (source.includes("neo4j") || /^\s*(match|call)\b/i.test(query || "")) {
-    return "Cypher";
-  }
-  if (String(adapter).toLowerCase() === "ontop") return "SQL（Ontop 改写）";
-  if (/\b(?:with|select)\b/i.test(query || "") && !/^\s*prefix\b/i.test(query || "")) {
-    return "SQL";
-  }
-  if (source.includes("ontop")) return "SQL（Ontop 改写）";
-  if (source.includes("sparql")) return "SPARQL";
-  return "SQL";
 }
 
 function formatRepairIssue(issue) {
@@ -637,14 +620,14 @@ function buildTraceModel(steps, result) {
   const touchAgent = (agent, subquery = currentSubquery) => {
     seenAgents.add(agent);
     const previous = sequence[sequence.length - 1];
-    if (!previous || previous.agent !== agent) {
-      sequence.push({ agent, subquery: subquery || null });
-    } else if (!previous.subquery && subquery) {
+    if (previous?.agent === agent && !previous.subquery && subquery) {
       previous.subquery = subquery;
+    } else if (!previous || previous.agent !== agent || previous.subquery !== subquery) {
+      sequence.push({ agent, subquery: subquery || null });
     }
   };
 
-  for (const step of steps || []) {
+  for (const step of resolveThinkingTrace(result, steps)) {
     const text = String(step?.content ?? step ?? "").trim();
     if (!text) continue;
 
@@ -806,7 +789,6 @@ function buildTraceModel(steps, result) {
       currentSubquery = Number(converted[1]);
       const item = ensureSubquery(currentSubquery);
       item.convertedQuery = normalizeCode(converted[2]);
-      item.queryLanguage = inferLanguage(item.convertedQuery, item.database, item.adapter);
       touchAgent("adaptive", currentSubquery);
     }
 
@@ -833,7 +815,6 @@ function buildTraceModel(steps, result) {
       currentSubquery = Number(ontopSql[1]);
       const item = ensureSubquery(currentSubquery);
       item.convertedQuery = normalizeCode(ontopSql[2]);
-      item.queryLanguage = "SQL";
       touchAgent("adaptive", currentSubquery);
     }
 
@@ -848,11 +829,12 @@ function buildTraceModel(steps, result) {
   }
 
   if (result && typeof result === "object") {
-    const restoreAgentSequence = sequence.length === 0;
     const hasCanonicalTrace = hasCanonicalExecutionTrace(result);
     (result.subqueries || []).forEach((rawSubquery, index) => {
       const id = Number(rawSubquery.id || index + 1);
       const item = ensureSubquery(id);
+      item.nativeRecord = rawSubquery.native_query;
+      item.nativeStatus = rawSubquery.native_query_status;
       item.question = rawSubquery.question || item.question;
       item.naturalQuestion = readNaturalQuestion(rawSubquery) || item.naturalQuestion;
       item.dependencies = Array.isArray(rawSubquery.dependencies)
@@ -866,6 +848,7 @@ function buildTraceModel(steps, result) {
       const finalSparql = normalizeCode(
         rawSubquery.final_sparql || rawSubquery.generated_sparql,
       );
+      item.finalSparql = finalSparql;
       if (finalSparql && finalSparql !== item.sparql) {
         item.repairedSparql ||= finalSparql;
       }
@@ -891,7 +874,6 @@ function buildTraceModel(steps, result) {
     (result.converted_queries || []).forEach((query, index) => {
       const item = ensureSubquery(index + 1);
       item.convertedQuery = normalizeCode(query || item.convertedQuery);
-      item.queryLanguage = inferLanguage(item.convertedQuery, item.database, item.adapter);
       if (
         !hasCanonicalTrace &&
         item.repairStatus !== "done" &&
@@ -904,9 +886,9 @@ function buildTraceModel(steps, result) {
 
     (result.routed_sources || []).forEach((route, index) => {
       const item = ensureSubquery(index + 1);
-      item.database = route?.source || item.database;
+      item.routedSource = typeof route === "string" ? route : route?.source || route?.database;
+      item.database ||= item.routedSource || "";
       item.adapter = route?.adapter || item.adapter;
-      item.queryLanguage = inferLanguage(item.convertedQuery, item.database, item.adapter);
     });
 
     Object.entries(result.results || {}).forEach(([id, rows]) => {
@@ -914,37 +896,52 @@ function buildTraceModel(steps, result) {
       item.executionStatus = "done";
       item.resultCount = Array.isArray(rows) ? rows.length : item.resultCount;
       item.rows = Array.isArray(rows) ? rows : [];
+      item.columns = Array.isArray(result.result_columns?.[id]) ? result.result_columns[id] : [];
     });
 
     (result.query_failures || []).forEach((failure) => {
       const item = ensureSubquery(failure?.subquery_id);
       item.routeFailure = failure;
       item.executionStatus = "blocked";
-      item.resultCount = 0;
+      item.resultCount = null;
       item.rows = [];
       touchAgent("adaptive", item.id);
     });
 
-    if (restoreAgentSequence) {
-      [...subqueryMap.values()]
-        .sort((a, b) => a.id - b.id)
-        .forEach((item) => {
-          touchAgent("planning", item.id);
-          if (item.validationStatus !== "pending" || item.convertedQuery) {
-            touchAgent("repair", item.id);
-          }
-          if (item.database || item.convertedQuery) touchAgent("adaptive", item.id);
-          if (item.executionStatus !== "pending") touchAgent("adaptive", item.id);
-        });
+    // Partial histories can contain a planning event but no routing event.
+    // Add missing stages only when the final response carries their evidence.
+    for (const item of subqueryMap.values()) {
+      const stages = [];
+      if (item.sparql || item.question || item.naturalQuestion) stages.push("planning");
+      if (!["pending", "unrecorded"].includes(item.validationStatus) || item.repairStatus !== "none") stages.push("repair");
+      if (item.database || item.convertedQuery || item.executionStatus !== "pending") stages.push("adaptive");
+      for (const agent of stages) {
+        if (!sequence.some((run) => run.agent === agent && run.subquery === item.id)) {
+          const rank = agents.indexOf(agentById[agent]);
+          const next = sequence.findIndex((run) => run.agent === "aggregation" ||
+            (run.subquery && (run.subquery > item.id ||
+              (run.subquery === item.id && agents.indexOf(agentById[run.agent]) > rank))));
+          sequence.splice(next < 0 ? sequence.length : next, 0, { agent, subquery: item.id });
+        }
+      }
     }
 
-    if (result.success !== false) {
+    if (result.success !== false && (result.success === true || result.merged_table || result.explanation)) {
       aggregationStatus = "done";
       touchAgent("aggregation", null);
     }
   }
 
   const subqueries = [...subqueryMap.values()].sort((a, b) => a.id - b.id);
+  for (const item of subqueries) {
+    if (!item.routeFailure && ["failed", "skipped"].includes(item.nativeStatus)) {
+      item.executionStatus = item.nativeStatus;
+      item.resultCount = null;
+    }
+    item.native = nativeQueryPresentation(
+      item.nativeRecord, item.convertedQuery, item.routedSource || item.database, item.adapter, item.nativeStatus,
+    );
+  }
   totalSubqueries = Math.max(totalSubqueries, subqueries.length);
 
   return {
@@ -971,12 +968,50 @@ const visibleRuns = computed(() => {
   return model.value.sequence.map((run, index) => ({
     ...run,
     index,
-    key: `${index}-${run.agent}`,
+    key: [run.subquery || "global", run.agent, model.value.sequence.slice(0, index)
+      .filter((entry) => entry.agent === run.agent && entry.subquery === run.subquery).length].join("-"),
     meta: agentById[run.agent],
     isCurrent: props.running && index === lastIndex,
     isLast: index === lastIndex,
   }));
 });
+
+const traceGroups = computed(() => {
+  const runs = visibleRuns.value;
+  const globalGroup = (run) => ({ key: run.key, runs: [run] });
+  return [
+    ...runs.filter((run) => !run.subquery && run.agent !== "aggregation").map(globalGroup),
+    ...model.value.subqueries.map((step) => ({
+      key: "step-" + step.id, step,
+      runs: runs.filter((run) => run.subquery === step.id),
+    })),
+    ...runs.filter((run) => run.agent === "aggregation").map(globalGroup),
+  ];
+});
+
+function isGroupOpen(group) {
+  return openSteps[group.step.id] ?? group.runs.some((run) => run.isCurrent);
+}
+
+function toggleGroup(group) {
+  emit("manual-interaction");
+  openSteps[group.step.id] = !isGroupOpen(group);
+}
+
+function stepContext(step) {
+  const dependencies = step.dependencies.length ? "依赖 Q" + step.dependencies.join("、Q") : "";
+  return [dependencies, step.database].filter(Boolean).join(" · ");
+}
+
+function stepStatus(group) {
+  const step = group.step;
+  if (step.executionStatus === "skipped") return "已跳过";
+  if (step.executionStatus === "failed") return "执行失败";
+  if (step.executionStatus === "blocked") return "已停止";
+  if (step.executionStatus === "done") return "已完成";
+  if (props.running) return group.runs.some((run) => run.isCurrent) ? "执行中" : "待执行";
+  return props.error || controlledStop.value ? "未完成" : "未记录完成状态";
+}
 
 function runSubquery(run) {
   if (!run?.subquery) return null;
@@ -998,8 +1033,7 @@ function adaptiveSubqueriesForRun(run) {
   return item ? [item] : [];
 }
 
-// 答辩演示需要同时讲解各智能体的中间产物，因此新出现的运行实例默认展开。
-// 用户手动收起某个实例后，后续流式事件不会重新改动其选择。
+// Notify listeners about active live work without overwriting a manual toggle.
 watch(
   () => [
     props.steps.length,
@@ -1012,7 +1046,6 @@ watch(
     const runs = visibleRuns.value;
     if (!runs.length) return;
     if (hasManualRunControl.value) return;
-    for (const run of runs) openRuns[run.key] = true;
     const currentRun = runs[runs.length - 1];
     if (props.running) emit("activity", currentRun.key);
   },
@@ -1060,7 +1093,7 @@ const summaryDetail = computed(() => {
   ).length;
   const total = model.value.totalSubqueries;
   if (total) return `${total} 个关联子问题 · 已完成 ${completed}/${total}`;
-  return "执行过程已展开，可点击收起查看智能体交接与阶段结果";
+  return props.running ? "正在准备查询" : "未记录子查询";
 });
 
 const aggregationTitle = computed(() => {
@@ -1097,7 +1130,7 @@ const aggregationStatusLabel = computed(
 function toggleRun(run) {
   hasManualRunControl.value = true;
   emit("manual-interaction");
-  openRuns[run.key] = !openRuns[run.key];
+  openRuns[run.key] = !isRunOpen(run);
 }
 
 function toggleTrace() {
@@ -1106,7 +1139,7 @@ function toggleTrace() {
 }
 
 function isRunOpen(run) {
-  return Boolean(openRuns[run.key]);
+  return openRuns[run.key] ?? run.isCurrent;
 }
 
 function agentStyle(agent) {
@@ -1118,7 +1151,8 @@ function agentStyle(agent) {
 
 function runStatus(run) {
   const item = runSubquery(run);
-  if (run.agent === "adaptive" && item?.routeFailure) return "error";
+  if (run.agent === "adaptive" && item?.executionStatus === "skipped") return "skipped";
+  if (run.agent === "adaptive" && (item?.routeFailure || item?.executionStatus === "failed")) return "error";
   if (controlledStop.value && run.isLast) return "stopped";
   if (props.error && run.isLast) return "error";
   if (run.isCurrent) return "active";
@@ -1130,6 +1164,7 @@ function runStatusLabel(run) {
     active: "执行中",
     completed: "已完成",
     stopped: "已安全停止",
+    skipped: "已跳过",
     error: "执行异常",
   }[runStatus(run)];
 }
@@ -1160,11 +1195,13 @@ function runSummary(run) {
       return "词表校验未通过 · 未访问数据库";
     }
     if (item?.routeFailure) return "映射覆盖不足 · 未访问数据库";
+    if (item?.executionStatus === "skipped") return "上游结果为空，已跳过";
+    if (item?.executionStatus === "failed") return "未取得成功响应";
     if (item?.executionStatus === "done") {
       return `${item.database || "目标数据库"} · ${item.resultCount || 0} 条记录`;
     }
     if (item?.executionStatus === "running") return `${item.database || "目标数据库"} · 正在执行`;
-    if (item?.convertedQuery) return `${item.database || "目标数据库"} · 查询转换完成`;
+    if (item?.native.text) return `${item.database || "目标数据库"} · 查询转换完成`;
     if (item?.database) return `已路由至 ${item.database}`;
     return "正在选择目标数据库";
   }
@@ -1214,52 +1251,60 @@ function toggleQuery(subqueryId) {
   expandedQueries[subqueryId] = !expandedQueries[subqueryId];
 }
 
-function nativeSqlOnly(query, language) {
-  const value = String(query || "");
-  if (!String(language || "").includes("Ontop")) return value;
-  // Ontop reformulate 会在 SQL 前附带目标谓词/构造说明；用户端只展示真正
-  // 可执行的 WITH / SELECT 片段，完整原始改写仍保留在管理员审计日志中。
-  const index = value.search(/\b(?:WITH|SELECT)\b/i);
-  return index >= 0 ? value.slice(index).trim() : value;
-}
-
 function hasLongQuery(subquery) {
-  return nativeSqlOnly(subquery.convertedQuery, subquery.queryLanguage).length > 620;
+  return subquery.native.text.length > 620;
 }
 
 function queryText(subquery) {
-  const query = nativeSqlOnly(subquery.convertedQuery, subquery.queryLanguage);
+  const query = subquery.native.text;
   if (expandedQueries[subquery.id] || query.length <= 620) return query;
-  return `${query.slice(0, 620).trimEnd()}\n…（点击“展开完整语句”查看全部 SQL）`;
-}
-
-function normalizeRow(row) {
-  if (Array.isArray(row)) return row;
-  if (row && typeof row === "object") return Object.values(row);
-  return [row];
+  return `${query.slice(0, 620).trimEnd()}\n…（点击展开完整语句）`;
 }
 
 function resultColumns(subquery) {
-  const projection = String(subquery.sparql || "").match(
-    /\bSELECT\s+(?:DISTINCT\s+)?([\s\S]*?)\bWHERE\b/i,
-  )?.[1];
-  const variables = projection?.match(/\?[A-Za-z_]\w*/g) || [];
-  const width = Math.max(1, normalizeRow(subquery.rows[0]).length);
-  return Array.from({ length: width }, (_, index) => variables[index] || `字段 ${index + 1}`);
-}
+  if (subquery.columns.length) return subquery.columns;
+  const keys = new Set();
+  let width = 0;
+  for (const row of subquery.rows) {
+    if (Array.isArray(row)) width = Math.max(width, row.length);
+    else if (row && typeof row === "object") Object.keys(row).forEach((key) => keys.add(key));
+    else width = Math.max(width, 1);
+  }
+  if (keys.size) return [...keys];
 
-function visibleRows(subquery) {
-  return subquery.rows.slice(0, 50);
-}
-
-function formatCell(value) {
-  if (value === null || value === undefined || value === "") return "—";
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
+  // Old array-only histories may have a SELECT but no column list. Use its
+  // output variables only when all positions match; never label an aggregate
+  // column with a variable inside its expression.
+  const select = (subquery.finalSparql || subquery.sparql || "").match(
+    /\bSELECT\s+(?:DISTINCT\s+|REDUCED\s+)?([\s\S]*?)(?:\bWHERE\b|\{)/i,
+  )?.[1] || "";
+  const projected = select.replace(/\([^()]*?(?:\([^()]*\)[^()]*)*?\bAS\s+(\?\w+)\s*\)/gi, "$1");
+  const fields = /^\s*(?:\?[A-Za-z_]\w*\s*)+$/.test(projected)
+    ? Array.from(projected.matchAll(/\?([A-Za-z_]\w*)/g), (match) => match[1]) : [];
+  return fields.length === width ? fields : Array.from({ length: width }, (_, index) => "字段 " + (index + 1));
 }
 </script>
 
 <style scoped>
+.trace-groups { display: grid; gap: 8px; }
+.trace-step { min-width: 0; background: var(--surface-solid); border: 1px solid var(--line); border-radius: 13px; overflow: hidden; }
+.trace-step-toggle { display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.trace-step-toggle:hover { background: var(--surface-soft); }
+.trace-step-toggle:focus-visible { outline: 2px solid var(--dataset-accent, #4779f7); outline-offset: -3px; }
+.trace-step-id { color: var(--dataset-accent, #4779f7); font-weight: 700; font-size: 13px; }
+.trace-step-copy { display: grid; gap: 3px; }
+.trace-step-copy strong { font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+.trace-step-state, .trace-step-copy small { color: var(--muted); font-size: 12px; }
+.trace-step-state { white-space: nowrap; }
+.trace-step-toggle .agent-chevron { color: var(--muted); }
+.trace-step-toggle[aria-expanded="true"] .agent-chevron { transform: rotate(180deg); }
+.trace-step-body { display: grid; gap: 8px; padding: 0 10px 10px; }
+@media (max-width: 560px) {
+  .trace-step-toggle { grid-template-columns: auto minmax(0,1fr) auto; gap: 4px 8px; padding: 10px; }
+  .trace-step-state { grid-column: 2; }
+  .trace-step-toggle .agent-chevron { grid-column: 3; grid-row: 1 / 3; }
+}
+
 .execution-trace {
   --trace-line: color-mix(in srgb, var(--line) 86%, transparent);
   overflow: hidden;
@@ -2014,65 +2059,7 @@ function formatCell(value) {
 
 .execution-summary button[aria-expanded="true"] svg { transform: rotate(180deg); }
 
-.result-values-collapse {
-  display: grid;
-  grid-template-rows: 1fr;
-  opacity: 1;
-  margin-top: 8px;
-  transition:
-    grid-template-rows 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.2s ease;
-}
-
-.result-values-collapse.collapsed {
-  grid-template-rows: 0fr;
-  opacity: 0;
-}
-
-.result-values-collapse-inner {
-  min-height: 0;
-  overflow: hidden;
-}
-
-.result-values {
-  max-height: 230px;
-  overflow: auto;
-  background: var(--surface-solid);
-  border: 1px solid color-mix(in srgb, var(--agent-color) 18%, var(--line));
-  border-radius: 9px;
-  scrollbar-width: thin;
-}
-
-.result-values table {
-  width: max-content;
-  min-width: 100%;
-  border-collapse: collapse;
-  font-size: 9px;
-}
-
-.result-values th,
-.result-values td {
-  padding: 6px 8px;
-  text-align: left;
-  vertical-align: top;
-  border-bottom: 1px solid var(--line);
-}
-
-.result-values th {
-  position: sticky;
-  top: 0;
-  color: var(--agent-color);
-  font-weight: 900;
-  background: var(--agent-soft);
-}
-
-.result-values td { color: var(--text); }
-.result-values > small {
-  display: block;
-  padding: 6px 8px;
-  color: var(--muted);
-  font-size: 9px;
-}
+.trace-result-table { min-width: 0; margin-top: 8px; }
 
 .empty-operation {
   margin: 0;
@@ -2175,8 +2162,6 @@ function formatCell(value) {
 .execution-card > div small,
 .execution-card > b small,
 .aggregation-card p,
-.result-values,
-.result-values > small,
 .empty-operation,
 .audit-note { font-size: 12px; }
 .agent-connector small { font-size: 11px; }
@@ -2191,9 +2176,6 @@ function formatCell(value) {
 .execution-summary button { padding: 6px 9px; font-size: 13px; }
 .execution-summary > span { font-size: 13px; }
 .execution-summary > strong small { font-size: 12px; }
-.result-values table { font-size: 14px; line-height: 1.6; }
-.result-values th,
-.result-values td { padding: 8px 10px; }
 
 @keyframes tracePulse {
   0%, 100% { opacity: 0.45; transform: scale(0.88); }

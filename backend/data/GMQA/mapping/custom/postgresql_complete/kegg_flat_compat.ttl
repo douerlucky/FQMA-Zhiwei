@@ -1,0 +1,20 @@
+# Compatibility projection of the 747-row basic data snapshot. Each
+# pathway object represents a source row's four-field record for one gene.
+# The original kegg_complete entity ids and sharing across genes are unknown.
+@prefix rr: <http://www.w3.org/ns/r2rml#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix gm: <http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#> .
+@prefix map: <urn:zhiwei:kegg-flat:map:> .
+
+map:gene a rr:TriplesMap ;
+  rr:logicalTable [ rr:tableName "kegg" ] ;
+  rr:subjectMap [ rr:template "urn:zhiwei:kegg-flat:gene:{gene_symbol}" ; rr:class gm:Gene ] ;
+  rr:predicateObjectMap [ rr:predicate gm:gene_symbol ; rr:objectMap [ rr:column "gene_symbol" ; rr:datatype xsd:string ] ] ;
+  rr:predicateObjectMap [ rr:predicate gm:participates_in_pathway ; rr:objectMap [ rr:template "urn:zhiwei:kegg-flat:pathway-record:{gene_symbol}" ] ] .
+
+map:pathway_record a rr:TriplesMap ;
+  rr:logicalTable [ rr:tableName "kegg" ] ;
+  rr:subjectMap [ rr:template "urn:zhiwei:kegg-flat:pathway-record:{gene_symbol}" ; rr:class gm:KEGGPathway ] ;
+  rr:predicateObjectMap [ rr:predicate gm:pathway_name ; rr:objectMap [ rr:column "pathway" ; rr:datatype xsd:string ] ] ;
+  rr:predicateObjectMap [ rr:predicate gm:network_name ; rr:objectMap [ rr:column "network" ; rr:datatype xsd:string ] ] ;
+  rr:predicateObjectMap [ rr:predicate gm:brite_category ; rr:objectMap [ rr:column "brite" ; rr:datatype xsd:string ] ] .

@@ -20,7 +20,11 @@ class FqmaQueryService:
             use_ontology=self.use_ontology,
             use_repair=self.use_repair,
         )
-        return self.workflow.run(question, thinking_callback=thinking_callback)
+        result = self.workflow.run(question, thinking_callback=thinking_callback)
+        if result.get("results"):
+            queries = [step.get("generated_sparql", "") for step in result.get("subqueries", [])]
+            result["result_columns"] = self.workflow.aggregator.extract_return_fields(queries, result["results"])
+        return result
 
     @staticmethod
     def switch_dataset(dataset):

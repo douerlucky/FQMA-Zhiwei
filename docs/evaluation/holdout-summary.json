@@ -1,0 +1,626 @@
+{
+  "seed": 20261130,
+  "ids": [
+    75,
+    310,
+    32,
+    179,
+    187,
+    162,
+    49,
+    351,
+    348,
+    338
+  ],
+  "database_reference_matches": 10,
+  "conditions": {
+    "11": {
+      "tested": 10,
+      "http_200": 10,
+      "business_200": 8,
+      "answer_complete": 6,
+      "data_correct": 0,
+      "data_accuracy": 0.0,
+      "correct": 0,
+      "incorrect": 10,
+      "unverified": 0,
+      "expected": 10,
+      "accuracy": 0.0,
+      "all_three_counts": 6,
+      "exact_steps": 8,
+      "config_verified": 10,
+      "median_seconds": 21.619999999999997,
+      "per_question": [
+        {
+          "id": 75,
+          "business_code": 422,
+          "reason": "planner contract",
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 310,
+          "business_code": 200,
+          "counts": [
+            2,
+            1,
+            43
+          ],
+          "reasons": [
+            "field count mismatch",
+            "field count mismatch",
+            "matched"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 32,
+          "business_code": 200,
+          "counts": [
+            18,
+            14,
+            154
+          ],
+          "reasons": [
+            "matched",
+            "field count mismatch",
+            "matched"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 179,
+          "business_code": 200,
+          "counts": [
+            5,
+            60,
+            572
+          ],
+          "reasons": [
+            "field count mismatch",
+            "field count mismatch",
+            "matched"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 187,
+          "business_code": 200,
+          "counts": [
+            3,
+            10,
+            106
+          ],
+          "reasons": [
+            "matched",
+            "field count mismatch",
+            "matched"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 162,
+          "business_code": 200,
+          "counts": [
+            1,
+            8,
+            432
+          ],
+          "reasons": [
+            "field count mismatch",
+            "field count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 49,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 351,
+          "business_code": 200,
+          "counts": [
+            4,
+            15,
+            223
+          ],
+          "reasons": [
+            "field count mismatch",
+            "field count mismatch",
+            "matched"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 348,
+          "business_code": 422,
+          "reason": "planner contract",
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 338,
+          "business_code": 200,
+          "counts": [
+            10,
+            3,
+            56
+          ],
+          "reasons": [
+            "field count mismatch",
+            "field count mismatch",
+            "matched"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        }
+      ]
+    },
+    "10": {
+      "tested": 10,
+      "http_200": 10,
+      "business_200": 9,
+      "answer_complete": 0,
+      "data_correct": 0,
+      "data_accuracy": 0.0,
+      "correct": 0,
+      "incorrect": 10,
+      "unverified": 0,
+      "expected": 10,
+      "accuracy": 0.0,
+      "all_three_counts": 0,
+      "exact_steps": 0,
+      "config_verified": 10,
+      "median_seconds": 8.53,
+      "per_question": [
+        {
+          "id": 75,
+          "business_code": 422,
+          "reason": "planner contract",
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 310,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 32,
+          "business_code": 200,
+          "counts": [
+            18,
+            0,
+            0
+          ],
+          "reasons": [
+            "unresolved field provenance",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 179,
+          "business_code": 200,
+          "counts": [
+            5,
+            0,
+            0
+          ],
+          "reasons": [
+            "field count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 187,
+          "business_code": 200,
+          "counts": [
+            3,
+            0,
+            0
+          ],
+          "reasons": [
+            "unresolved field provenance",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 162,
+          "business_code": 200,
+          "counts": [
+            1,
+            0,
+            0
+          ],
+          "reasons": [
+            "field count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 49,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 351,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 348,
+          "business_code": 200,
+          "counts": [
+            26,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 338,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        }
+      ]
+    },
+    "01": {
+      "tested": 10,
+      "http_200": 10,
+      "business_200": 5,
+      "answer_complete": 0,
+      "data_correct": 0,
+      "data_accuracy": 0.0,
+      "correct": 0,
+      "incorrect": 10,
+      "unverified": 0,
+      "expected": 10,
+      "accuracy": 0.0,
+      "all_three_counts": 0,
+      "exact_steps": 0,
+      "config_verified": 10,
+      "median_seconds": 12.04,
+      "per_question": [
+        {
+          "id": 75,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 310,
+          "business_code": 422,
+          "reason": "generation/grounding contract",
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 32,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 179,
+          "business_code": 422,
+          "reason": "generation/grounding contract",
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 187,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 162,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 49,
+          "business_code": 422,
+          "reason": "generation/grounding contract",
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 351,
+          "business_code": 422,
+          "reason": "generation/grounding contract",
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 348,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 338,
+          "business_code": 422,
+          "reason": "generation/grounding contract",
+          "status": "incorrect",
+          "data_correct": false
+        }
+      ]
+    },
+    "00": {
+      "tested": 10,
+      "http_200": 10,
+      "business_200": 6,
+      "answer_complete": 0,
+      "data_correct": 0,
+      "data_accuracy": 0.0,
+      "correct": 0,
+      "incorrect": 10,
+      "unverified": 0,
+      "expected": 10,
+      "accuracy": 0.0,
+      "all_three_counts": 0,
+      "exact_steps": 0,
+      "config_verified": 10,
+      "median_seconds": 8.690000000000001,
+      "per_question": [
+        {
+          "id": 75,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 310,
+          "business_code": 422,
+          "reason": "generation/grounding contract",
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 32,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 179,
+          "business_code": 422,
+          "reason": "generation/grounding contract",
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 187,
+          "business_code": 422,
+          "reason": "generation/grounding contract",
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 162,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 49,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 351,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 348,
+          "business_code": 200,
+          "counts": [
+            0,
+            0,
+            0
+          ],
+          "reasons": [
+            "row count mismatch",
+            "row count mismatch",
+            "row count mismatch"
+          ],
+          "status": "incorrect",
+          "data_correct": false
+        },
+        {
+          "id": 338,
+          "business_code": 422,
+          "reason": "generation/grounding contract",
+          "status": "incorrect",
+          "data_correct": false
+        }
+      ]
+    }
+  }
+}

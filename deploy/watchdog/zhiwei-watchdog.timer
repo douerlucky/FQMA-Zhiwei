@@ -1,0 +1,12 @@
+[Unit]
+Description=Check Zhiwei after startup and every minute
+
+[Timer]
+OnBootSec=45s
+OnCalendar=*-*-* *:*:00
+Persistent=true
+AccuracySec=3s
+Unit=zhiwei-watchdog.service
+
+[Install]
+WantedBy=timers.target

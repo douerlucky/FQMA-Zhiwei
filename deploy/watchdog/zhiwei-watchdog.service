@@ -1,0 +1,12 @@
+[Unit]
+Description=Check and recover the Zhiwei application stack
+
+[Service]
+Type=oneshot
+WorkingDirectory=@APP_DATA_DIR@
+ExecStart=@APP_DATA_DIR@/bin/zhiwei-watchdog
+UMask=0077
+TimeoutStartSec=12min
+# Existing vendor launchers daemonize and maintain their own PID files. Their
+# children must survive after a successful one-shot health check.
+KillMode=process

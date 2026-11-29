@@ -1,0 +1,40 @@
+@prefix rr: <http://www.w3.org/ns/r2rml#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix g: <http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#> .
+
+<#KeggAnnotationRows> rr:sqlQuery """
+SELECT DISTINCT gene_symbol,
+       upper(encode(convert_to(gene_symbol, 'UTF8'), 'hex')) AS gene_key,
+       substring(segment FROM '^([a-z]{2,4}[0-9]{5})[[:space:]]+') AS pathway_code,
+       btrim(regexp_replace(segment, '^[a-z]{2,4}[0-9]{5}[[:space:]]+', '')) AS title,
+       CASE WHEN segment ~ '^hsa[0-9]{5}[[:space:]]' THEN 'human'
+            WHEN segment ~ '^mmu[0-9]{5}[[:space:]]' THEN 'mouse'
+       END AS annotation_host
+FROM public.kegg
+CROSS JOIN LATERAL regexp_split_to_table(
+    pathway, ',[[:space:]]*(?=[a-z]{2,4}[0-9]{5}[[:space:]])'
+) AS parts(raw_segment)
+CROSS JOIN LATERAL (SELECT btrim(raw_segment) AS segment) AS normalized
+WHERE segment ~ '^[a-z]{2,4}[0-9]{5}[[:space:]]+[^[:space:]]'
+""" .
+
+<#KeggGeneToAnnotation> a rr:TriplesMap ;
+    rr:logicalTable <#KeggAnnotationRows> ;
+    rr:subjectMap [ rr:template "http://example.org/gene/{gene_symbol}" ] ;
+    rr:predicateObjectMap [
+        rr:predicate g:has_pathway_annotation ;
+        rr:objectMap [
+            rr:template "http://example.org/kegg-annotation/{gene_key}/{pathway_code}" ;
+            rr:termType rr:IRI
+        ]
+    ] .
+
+<#KeggAnnotationDetails> a rr:TriplesMap ;
+    rr:logicalTable <#KeggAnnotationRows> ;
+    rr:subjectMap [
+        rr:template "http://example.org/kegg-annotation/{gene_key}/{pathway_code}" ;
+        rr:class g:KEGGPathway
+    ] ;
+    rr:predicateObjectMap [ rr:predicate g:pathway_id ; rr:objectMap [ rr:column "pathway_code" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate g:pathway_title, g:pathway_name ; rr:objectMap [ rr:column "title" ; rr:datatype xsd:string ] ] ;
+    rr:predicateObjectMap [ rr:predicate g:annotation_host_type ; rr:objectMap [ rr:column "annotation_host" ; rr:datatype xsd:string ] ] .

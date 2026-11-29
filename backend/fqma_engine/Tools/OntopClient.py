@@ -8,11 +8,47 @@ FQMA 负责生成、修复与路由 SPARQL；关系数据库上的 SPARQL 改写
 from __future__ import annotations
 
 import json
+import os
+import re
+import shutil
+import time
+from contextlib import contextmanager
+from pathlib import Path
+from uuid import uuid4
 from dataclasses import dataclass
 from typing import Any
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
+
+
+from rdflib import BNode, Literal, URIRef
+
+
+class RDFBindingValue(str):
+    """Keep term identity for a federated VALUES clause while displaying its lexical value."""
+
+    @classmethod
+    def from_binding(cls, binding):
+        if not binding:
+            return None
+        value = binding["value"]
+        kind = binding.get("type")
+        if kind == "bnode":
+            # Blank nodes are local to a single SPARQL response, so they
+            # cannot be transmitted as cross-endpoint identity values.
+            term = BNode(value)
+        elif kind == "uri":
+            term = URIRef(value)
+        elif binding.get("datatype") or binding.get("xml:lang"):
+            datatype = binding.get("datatype")
+            term = Literal(value, datatype=URIRef(datatype) if datatype else None,
+                           lang=binding.get("xml:lang"), normalize=False)
+        else:
+            return value
+        result = cls(value)
+        result.rdf_term = term
+        return result
 
 
 class OntopClientError(RuntimeError):
@@ -25,6 +61,65 @@ class OntopSelectResult:
 
     columns: list[str]
     rows: list[list[Any]]
+    native_sql: str | None = None
+
+
+@contextmanager
+def _trace_directory(endpoint):
+    spool = os.environ.get("FQMA_ONTOP_TRACE_DIR")
+    directory = None
+    if spool and urlsplit(endpoint).hostname in {"localhost", "127.0.0.1", "::1"}:
+        candidate = Path(spool) / uuid4().hex
+        try:
+            candidate.mkdir(mode=0o700)
+            directory = candidate
+        except OSError:
+            pass
+    try:
+        yield directory
+    finally:
+        if directory is not None:
+            shutil.rmtree(directory, ignore_errors=True)
+
+
+def _native_select(plan):
+    # Ontop prints the native leaf followed by its complete SQL. A branching
+    # IQ or multiple leaves cannot be represented by a single SQL statement.
+    if not isinstance(plan, str):
+        return None
+    nodes = list(re.finditer(r"(?m)^[ \t]*NATIVE[ \t]+\[[^\]\r\n]*\][ \t]*\r?\n", plan))
+    if len(nodes) != 1:
+        return None
+    node = nodes[0]
+    parents = plan[:node.start()].strip().splitlines()
+    if not parents or not parents[0].lstrip().startswith("ans1("):
+        return None
+    if any(not re.match(r"(CONSTRUCT|DISTINCT|SLICE|ORDER_BY|FILTER|AGGREGATION)\b", line.strip())
+           for line in parents[1:]):
+        return None
+    sql = plan[node.end():].strip()
+    return sql if re.match(r"^\(*\s*(SELECT|WITH)\b", sql, re.I) else None
+
+
+def _completed_sql(directory, row_count):
+    if directory is None:
+        return None
+    # The endpoint may flush the HTTP response just before its completion event.
+    event = directory / "complete.json"
+    for attempt in range(11):
+        try:
+            record = json.loads(event.read_text(encoding="utf8"))
+            payload = record["payload"]
+            if (record["message"] == "query:all" and payload["resultCount"] == row_count
+                    and payload["httpHeaders"]["x-zhiwei-query-id"] == directory.name):
+                return _native_select(payload.get("reformulatedQuery"))
+            return None
+        except FileNotFoundError:
+            if attempt < 10:
+                time.sleep(0.01)
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+    return None
 
 
 class OntopClient:
@@ -51,29 +146,33 @@ class OntopClient:
 
     def execute_select(self, sparql_query: str) -> OntopSelectResult:
         """把 SPARQL 发给 Ontop；Ontop 自己改写并查询 PostgreSQL。"""
-        payload = self._request_text(
-            self.endpoint_url,
-            sparql_query,
-            accept="application/sparql-results+json, application/json;q=0.9",
-        )
-        try:
-            data = json.loads(payload)
-            columns = list(data.get("head", {}).get("vars", []))
-            rows = [
-                [binding.get(column, {}).get("value") for column in columns]
-                for binding in data.get("results", {}).get("bindings", [])
-            ]
-            return OntopSelectResult(columns=columns, rows=rows)
-        except (TypeError, ValueError, AttributeError) as exc:
-            raise OntopClientError(f"Ontop 返回的不是标准 SPARQL JSON Results：{exc}") from exc
+        with _trace_directory(self.endpoint_url) as directory:
+            headers = {"request_id": directory.name} if directory is not None else {}
+            payload = self._request_text(
+                self.endpoint_url,
+                sparql_query,
+                accept="application/sparql-results+json, application/json;q=0.9",
+                **headers,
+            )
+            try:
+                data = json.loads(payload)
+                columns = list(data.get("head", {}).get("vars", []))
+                rows = [
+                    [RDFBindingValue.from_binding(binding.get(column)) for column in columns]
+                    for binding in data.get("results", {}).get("bindings", [])
+                ]
+                return OntopSelectResult(columns=columns, rows=rows, native_sql=_completed_sql(directory, len(rows)))
+            except (TypeError, ValueError, AttributeError) as exc:
+                raise OntopClientError(f"Ontop 返回的不是标准 SPARQL JSON Results：{exc}") from exc
 
-    def _request_text(self, url: str, sparql_query: str, *, accept: str) -> str:
+    def _request_text(self, url: str, sparql_query: str, *, accept: str, request_id: str | None = None) -> str:
         """以 SPARQL Protocol 的 form 参数提交查询，并统一转换网络错误。"""
         request = Request(
             url,
             data=urlencode({"query": sparql_query}).encode("utf-8"),
             headers={
                 "Accept": accept,
+                **({"X-Zhiwei-Query-Id": request_id} if request_id else {}),
                 "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
             },
             method="POST",

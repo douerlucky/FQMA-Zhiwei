@@ -264,6 +264,7 @@ _MODEL_REGISTRY = {
         "model": "deepseek-v4-flash",
         "base_url": "https://api.deepseek.com/v1",
         "key_env": "DEEPSEEK_API_KEY",
+        "extra_body": {"thinking": {"type": "disabled"}},
     },
     "ds-pro": {
         "display_name": "DeepSeek V4 Pro",
@@ -271,6 +272,7 @@ _MODEL_REGISTRY = {
         "model": "deepseek-v4-pro",
         "base_url": "https://api.deepseek.com/v1",
         "key_env": "DEEPSEEK_API_KEY",
+        "extra_body": {"thinking": {"type": "disabled"}},
     },
 }
 

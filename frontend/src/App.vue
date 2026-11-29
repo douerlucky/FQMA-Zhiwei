@@ -604,10 +604,15 @@
                   @manual-interaction="lockTraceView(message)"
                 />
 
+                <QueryEvidenceTables
+                  v-if="!message.loading && message.traceResult?.results"
+                  :result="message.traceResult"
+                />
+
                 <section
                   v-if="
                     !message.loading &&
-                    (message.mergedTable || message.explanation || message.runOptions)
+                    (message.mergedTable || message.mergedCsv || message.explanation || message.runOptions)
                   "
                   class="message-bubble agent-message"
                 >
@@ -657,30 +662,14 @@
                       {{ warning }}。当前结果只是分层名单，不能作为完整关联答案。
                     </p>
                   </div>
-                  <div
-                    v-if="message.mergedTable && !message.aggregationWarnings?.length"
-                    class="merged-table-section"
+                  <MergedResultTable
+                    v-if="(message.mergedTable || message.mergedCsv) && !message.aggregationWarnings?.length"
+                    :csv="message.mergedCsv"
+                    :markdown="message.mergedTable"
+                    @download="downloadMergedCsv(message)"
                   >
-                    <div class="merged-table-header">
-                      <h3>联合汇总表</h3>
-                      <button
-                        v-if="message.mergedCsv"
-                        class="download-btn"
-                        type="button"
-                        @click="downloadMergedCsv(message)"
-                      >
-                        下载 CSV
-                      </button>
-                    </div>
-                    <div
-                      class="result-block merged-table-scroll"
-                      v-html="
-                        renderMarkdown(
-                          stripMergedTableTitle(message.mergedTable),
-                        )
-                      "
-                    ></div>
-                  </div>
+                    <div class="result-block" v-html="renderMarkdown(stripMergedTableTitle(message.mergedTable))"></div>
+                  </MergedResultTable>
                   <div
                     v-if="message.explanation"
                     class="result-block explanation"
@@ -797,6 +786,8 @@ import { v4 as uuidv4 } from "uuid";
 import { nextTick } from "vue";
 import appConfig from "./config.js";
 import AgentExecutionTrace from "./components/query/AgentExecutionTrace.vue";
+import QueryEvidenceTables from "./components/query/QueryEvidenceTables.vue";
+import MergedResultTable from "./components/query/MergedResultTable.vue";
 import {
   resolveThinkingTrace,
   withThinkingTrace,
@@ -805,7 +796,7 @@ import { getQueryRuntimeGuard } from "./utils/queryRuntimeGuard.js";
 
 export default {
   name: "App",
-  components: { AgentExecutionTrace },
+  components: { AgentExecutionTrace, QueryEvidenceTables, MergedResultTable },
   data() {
     // data() 返回主查询页的响应式状态；其中数据变化后，Vue 会自动重绘页面。
     return {
@@ -963,7 +954,6 @@ export default {
       // local 模式要求本机闭环；server 模式要求正式页面与查询接口同源。
       if (!this.queryRuntimeGuard.allowed) return;
       this.setupSocketConnection();
-      this.syncDatasetWithBackend();
       this.fetchRuntimeStatus();
       this.prepareQuickStartQuestion();
     },
@@ -979,57 +969,9 @@ export default {
         this.$refs.textareaRef?.focus();
       });
     },
-    async syncDatasetWithBackend({
-      dataset = this.currentDataset,
-      notify = false,
-    } = {}) {
-      // 将浏览器当前选择的应用领域告诉 Flask；后端后续查询会使用这个应用领域。
-      const datasetConfig =
-        this.appConfig.DATASETS[dataset] ||
-        this.appConfig.DATASETS[appConfig.DEFAULT_DATASET];
-      try {
-        await axios.post(
-          `${appConfig.API_BASE_URL}/switch-dataset`,
-          {
-            dataset:
-              datasetConfig?.backendDataset || dataset || appConfig.DEFAULT_DATASET,
-          },
-          { timeout: Math.min(appConfig.QUERY_TIMEOUT, 15000) },
-        );
-        return true;
-      } catch (error) {
-        console.error("同步应用领域失败:", error);
-        if (notify) {
-          alert("应用领域同步失败，已保留当前领域。请检查 VPN/网络或后端服务后重试。");
-        }
-        return false;
-      }
-    },
-    async changeDataset(dataset) {
-      // 先让后端确认切换成功，再更新 UI；失败时不得出现前后端领域不一致。
-      if (this.isAdmin) return;
-      if (!this.appConfig.DATASETS[dataset] || dataset === this.currentDataset)
-        return;
-
-      const previousDataset = this.currentDataset;
-
-      if (!this.queryRuntimeGuard.allowed) {
-        this.currentDataset = dataset;
-        localStorage.setItem("geneti-dataset", dataset);
-        this.startNewQuery();
-        return;
-      }
-
-      const switched = await this.syncDatasetWithBackend({
-        dataset,
-        notify: true,
-      });
-      if (!switched) {
-        this.currentDataset = previousDataset;
-        localStorage.setItem("geneti-dataset", previousDataset);
-        return;
-      }
-
+    changeDataset(dataset) {
+      if (this.isAdmin || !this.appConfig.DATASETS[dataset] || dataset === this.currentDataset) return;
+      // 领域是本页的选择；实际查询在后端执行锁内选用请求指定的数据集。
       this.currentDataset = dataset;
       localStorage.setItem("geneti-dataset", dataset);
       // 应用领域不同，旧问答不应和新应用领域混在同一对话中。
@@ -1128,16 +1070,8 @@ export default {
       const question = this.inputText.trim();
       this.isProcessing = true;
 
-      // 查询前重新确认后端领域，防止初始同步失败后把 GMQA 问题送到 RODI（或反之）。
-      const datasetReady = await this.syncDatasetWithBackend({
-        dataset: this.currentDataset,
-        notify: true,
-      });
-      if (!datasetReady) {
-        this.isProcessing = false;
-        return;
-      }
-
+      const dataset = this.currentDataset;
+      const backendDataset = this.currentDatasetConfig.backendDataset || dataset;
       this.inputText = "";
       // Vue 需要先把长问题从 textarea 的 DOM 值中清掉，再重新量高度；
       // 否则手机端会保留上一题的 scrollHeight，出现一个很高的空输入框。
@@ -1153,6 +1087,7 @@ export default {
 
       const message_id = uuidv4();
       const query_id = uuidv4();
+      this.currentQueryId = query_id;
       const systemMessage = {
         type: "system",
         loading: true,
@@ -1195,8 +1130,7 @@ export default {
             // Socket.IO 默认会把服务器事件广播给所有连接。
             // 显式携带当前 sid，让后端只向本页面推送实时轨迹。
             socket_id: this.$socket?.connected ? this.$socket.id : null,
-            dataset:
-              this.currentDatasetConfig.backendDataset || this.currentDataset,
+            dataset: backendDataset,
             use_ontology: this.useOntology,
             use_repair: this.useRepair,
           },
@@ -1219,6 +1153,7 @@ export default {
         // 4. 把本次问答写入本地历史列表，供左侧会话记录展示。
         this.archiveQuerySnapshot({
           queryId: query_id,
+          dataset,
           messageId: message_id,
           question,
           message: systemMessage,
@@ -1232,6 +1167,7 @@ export default {
         }
         this.archiveQuerySnapshot({
           queryId: query_id,
+          dataset,
           messageId: message_id,
           question,
           message: systemMessage,
@@ -1267,7 +1203,7 @@ export default {
         `服务器返回 ${error.response.status}`;
       return `查询未完成：${detail}。发送按钮和开关已恢复。`;
     },
-    archiveQuerySnapshot({ queryId, messageId, question, message, result }) {
+    archiveQuerySnapshot({ queryId, dataset, messageId, question, message, result }) {
       let response = message?.traceResult || result;
       if (typeof response === "string") {
         response = { success: true, explanation: response };
@@ -1292,14 +1228,13 @@ export default {
         this.queryHistory.unshift({
           id: queryId,
           message_id: messageId,
-          dataset: this.currentDataset,
+          dataset,
           user_message: question,
           timestamp: new Date().toISOString(),
           response: snapshot,
           backend_instance_id: this.backendInstanceId,
         });
       }
-      this.currentQueryId = queryId;
       this.persistHistoryCache();
     },
     applyResultToMessage(message, result) {
@@ -1372,7 +1307,7 @@ export default {
       if (this.isAdmin) return;
       this.messages = [];
       this.currentQueryId = null;
-      this.messageIdMap = {};
+      if (!this.isProcessing) this.messageIdMap = {};
       this.currentThinkingMessage = null;
       // 在管理页点击「新建查询」时，先切回查询工作台再清空。
       if (this.$route.name !== "user-query") {
@@ -1455,15 +1390,7 @@ export default {
         targetDataset = recordDataset.parentDomain || record.dataset;
       }
 
-      // 历史记录可以来自另一应用领域；先同步后端，再让左侧高亮和本地缓存跟随切换。
-      if (this.queryRuntimeGuard.allowed) {
-        const synced = await this.syncDatasetWithBackend({
-          dataset: targetDataset,
-          notify: true,
-        });
-        if (!synced) return;
-      }
-
+      // 回看已缓存的结果只更新本地视图，其他用户的运行状态不影响回看。
       this.currentQueryId = query.id;
       this.currentDataset = targetDataset;
       localStorage.setItem("geneti-dataset", targetDataset);
@@ -3158,6 +3085,7 @@ button {
 }
 
 .agent-stack {
+  min-width: 0;
   width: min(100%, 900px);
 }
 
@@ -3186,22 +3114,25 @@ button {
 }
 
 .agent-message {
-  border-top-left-radius: 7px;
+  min-width: 0;
+  border-radius: 16px;
 }
 
+.evidence-panel + .agent-message { margin-top: 10px; }
+
 .result-audit-banner {
-  padding: 13px 15px;
-  margin-bottom: 17px;
-  color: #17614f;
-  background: #ecfbf5;
-  border: 1px solid #a7e4cf;
-  border-radius: 12px;
+  padding: 0 0 12px;
+  margin-bottom: 16px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
 }
 
 .result-audit-banner.warning {
-  color: #8a3b12;
-  background: #fff7e8;
-  border-color: #f3bf70;
+  padding: 10px 12px;
+  color: var(--text);
+  background: color-mix(in srgb, #eaa13f 12%, var(--surface-solid));
+  border: 1px solid color-mix(in srgb, #eaa13f 50%, var(--line));
+  border-radius: 10px;
 }
 
 .result-audit-modes {
@@ -3214,10 +3145,10 @@ button {
 
 .result-audit-modes span {
   padding: 3px 9px;
-  color: #17614f;
+  color: var(--muted);
   font-size: 12px;
-  font-weight: 800;
-  background: #d8f6ea;
+  font-weight: 600;
+  background: var(--surface-soft);
   border-radius: 999px;
 }
 
@@ -3329,10 +3260,6 @@ button {
   font-size: 15px;
 }
 
-.merged-table-scroll {
-  max-width: 100%;
-}
-
 .download-btn {
   min-height: 30px;
   padding: 0 11px;
@@ -3373,31 +3300,6 @@ button {
 .result-block th {
   color: var(--text);
   background: var(--dataset-accent-soft);
-}
-
-.result-block th:nth-child(5n + 1),
-.result-block td:nth-child(5n + 1) {
-  background: color-mix(in srgb, #3d7dff 8%, var(--surface-solid));
-}
-
-.result-block th:nth-child(5n + 2),
-.result-block td:nth-child(5n + 2) {
-  background: color-mix(in srgb, #20b486 8%, var(--surface-solid));
-}
-
-.result-block th:nth-child(5n + 3),
-.result-block td:nth-child(5n + 3) {
-  background: color-mix(in srgb, #f4b740 10%, var(--surface-solid));
-}
-
-.result-block th:nth-child(5n + 4),
-.result-block td:nth-child(5n + 4) {
-  background: color-mix(in srgb, #e55f7a 7%, var(--surface-solid));
-}
-
-.result-block th:nth-child(5n) ,
-.result-block td:nth-child(5n) {
-  background: color-mix(in srgb, #7b61ff 7%, var(--surface-solid));
 }
 
 .result-block tr:last-child td {

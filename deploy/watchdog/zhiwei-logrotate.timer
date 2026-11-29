@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Zhiwei diagnostic log sizes hourly
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+AccuracySec=1min
+Unit=zhiwei-logrotate.service
+
+[Install]
+WantedBy=timers.target

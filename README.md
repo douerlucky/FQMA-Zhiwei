@@ -2,6 +2,8 @@
 
 > 基于肠道微生物领域知识的多源异构数据联邦查询与管理多智能体
 
+[服务器部署与维护](docs/operations/部署与维护.md) · [GMQA 抽样评测与复现](tools/gmqa-evaluation/README.md)
+
 ## 1. 目录与边界
 
 | 目录/文件 | 用途 |

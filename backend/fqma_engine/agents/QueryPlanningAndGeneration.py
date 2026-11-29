@@ -1,9 +1,11 @@
 from langchain.prompts import PromptTemplate
 from rdflib import Graph, Literal, URIRef, Variable
+import logging
 import re
 import sys
 from rdflib import RDF, RDFS, OWL, XSD
 from rdflib.collection import Collection
+from rdflib.namespace import DCTERMS
 from rdflib.paths import Path as RDFPath
 from rdflib.plugins.sparql.algebra import translateQuery
 from rdflib.plugins.sparql.parser import parseQuery
@@ -260,6 +262,7 @@ class QueryPlanner:
         ontology_path: str | None = None,
         strict_switch_isolation: bool = False,
         source_contracts: dict[str, dict] | None = None,
+        allow_record_direction_repair: bool = True,
     ):
         from fqma_engine.samples_exp import prompt_grad as pg
         planner_tmpl, _, _,_,_,_ = pg.get_templates(
@@ -272,6 +275,7 @@ class QueryPlanner:
         # are deliberately excluded.  With ontology OFF the helper returns
         # before opening any file, so an earlier ON request cannot leak terms.
         self._plan_ontology_path = ontology_path
+        self._allow_record_direction_repair = allow_record_direction_repair
         self._plan_schema_summary = self._build_planner_schema_summary(
             ontology_path
         )
@@ -280,6 +284,8 @@ class QueryPlanner:
         self._plan_object_property_aliases: dict[str, set[str]] = {}
         self._plan_datatype_property_aliases: dict[str, set[str]] = {}
         self._plan_datatype_property_domains: dict[str, set[str]] = {}
+        self._plan_mapped_record_fields: dict[tuple[str, str], set[str]] = {}
+        self._plan_reference_properties: set[str] = set()
         self._plan_key_properties: set[str] = set()
         self._plan_class_key_properties: dict[str, set[str]] = {}
         self._plan_object_property_endpoints: dict[str, set[tuple[str, str]]] = {}
@@ -1214,6 +1220,10 @@ class QueryPlanner:
             if isinstance(term, URIRef)
         }
         declared_terms = classes | object_properties | datatype_properties
+        self._plan_reference_properties = {
+            str(prop) for prop in datatype_properties
+            if DCTERMS.references in graph.transitive_objects(prop, RDFS.subPropertyOf)
+        }
         key_properties: set[str] = set()
         for class_uri in classes:
             class_keys: set[str] = set()
@@ -1539,6 +1549,21 @@ class QueryPlanner:
                     # missing asset disables a merge instead of taking down an
                     # otherwise usable ontology-only planner.
                     continue
+                # R2RML can assign fields to a concrete record class even when
+                # OWL leaves the global DatatypeProperty domain unrestricted.
+                rr = "http://www.w3.org/ns/r2rml#"
+                for triples_map, subject_map in mapping_graph.subject_objects(URIRef(rr + "subjectMap")):
+                    owners = set(mapping_graph.objects(subject_map, URIRef(rr + "class")))
+                    if not owners:
+                        continue
+                    fields = set()
+                    for pom in mapping_graph.objects(triples_map, URIRef(rr + "predicateObjectMap")):
+                        fields.update(str(prop) for prop in mapping_graph.objects(pom, rr_predicate))
+                        for pm in mapping_graph.objects(pom, rr_predicate_map):
+                            fields.update(str(prop) for prop in mapping_graph.objects(pm, rr_constant))
+                    fields.intersection_update(self._plan_datatype_property_aliases)
+                    for owner in owners:
+                        self._plan_mapped_record_fields.setdefault((source_key, str(owner)), set()).update(fields)
                 predicates.update(mapping_graph.objects(None, rr_predicate))
                 for predicate_map in mapping_graph.objects(
                     None,
@@ -1632,6 +1657,34 @@ class QueryPlanner:
                         or "无"
                     )
                 )
+                # Keep the identity of a relationship record visible. A flat
+                # list of predicates cannot tell the planner whether a field
+                # describes one participant or the record connecting them.
+                qnames = self._plan_qname_by_uri
+                outgoing: dict[str, list[tuple[str, str]]] = {}
+                for prop in properties_by_source.get(source_key, set()):
+                    for domain, target in self._plan_object_property_endpoints.get(prop, ()):
+                        if domain in qnames and target in qnames and prop in qnames:
+                            outgoing.setdefault(domain, []).append((prop, target))
+                for owner, edges in sorted(outgoing.items()):
+                    if len({prop for prop, _ in edges}) < 2:
+                        continue
+                    fields = sorted(
+                        qnames[prop]
+                        for prop in datatype_properties_by_source.get(source_key, set())
+                        if prop in qnames and self._datatype_property_accepts_class(prop, owner)
+                    )
+                    if not fields:
+                        continue
+                    paths = [
+                        f"{qnames[owner]} -> {qnames[prop]} -> {qnames[target]}"
+                        for prop, target in sorted(edges)
+                    ]
+                    lines.append(
+                        f"  同源关联记录 {qnames[owner]}："
+                        + "；".join(paths)
+                        + "。属于该记录的可投影属性：" + ", ".join(fields)
+                    )
         lines.append(
             "同一行物理源中的连通属性路径才可合并为一个原子子查询；"
             "不同物理源必须拆分。同一实体的数据属性若没有一个共同"
@@ -1643,6 +1696,13 @@ class QueryPlanner:
             "若非身份数据属性同时出现在图节点和关系库 R2RML，"
             "图字段仅供本地过滤，投影从 R2RML 关系库分片读取。"
         )
+        if getattr(self, "_plan_reference_properties", set()):
+            lines.append(
+                "若要求某项关系的逐条研究事实和证据文献，请从上游参与者沿同源映射路径"
+                "取到关系记录及另一参与者，在这一查询中同时返回记录、参与者键以及所要求的"
+                "记录属性。后续针对这些记录的注释查询须依赖这一结果，沿用同一行的参与者键"
+                "及适用上下文；用实体直连后按单一实体另查文献会混入其他记录。"
+            )
         return "\n".join(lines)
 
     def _properties_share_executable_source(
@@ -3772,14 +3832,14 @@ class QueryPlanner:
             str(value or "").casefold(),
         )
 
-    @staticmethod
     def _classes_connected_by_properties(
+        self,
         start: str,
         targets: set[str],
         properties: set[str],
         endpoints: dict[str, set[tuple[str, str]]],
     ) -> bool:
-        """Test request-local OWL connectivity without assuming query direction."""
+        """Traverse only declared properties; a subclass can use a parent endpoint."""
         if start in targets:
             return True
         adjacency: dict[str, set[str]] = {}
@@ -3796,7 +3856,12 @@ class QueryPlanner:
             visited.add(current)
             if current in targets:
                 return True
-            pending.extend(adjacency.get(current, set()) - visited)
+            # The known instance may use a property declared for a superclass.
+            # Never descend into a subclass: sharing a parent does not prove
+            # that the instance is a member of a sibling class.
+            for declared_class, neighbours in adjacency.items():
+                if self._plan_class_is_subclass_of(current, declared_class):
+                    pending.extend(neighbours - visited)
         return False
 
     def _dependency_handoff_candidates(
@@ -9013,6 +9078,149 @@ class QueryPlanner:
                 formal_direction_by_id[item_id] = requested_direction
         return repaired
 
+    def _record_direction_field(self, text: str) -> str | None:
+        """Find one declared qualifier on the mapped intermediate record."""
+        plan = self._mask_quoted_plan_literals(text)
+        relations = self._object_properties_mentioned_in_plan_line(plan)
+        from fqma_engine.Tools.MappingGroundedRepair import MappingGroundedRepair
+
+        if len(relations) < 2:
+            return None
+        aliases = getattr(self, "_plan_object_property_aliases", {})
+        if any(MappingGroundedRepair._direction_signals(" ".join(aliases.get(r, ()))) for r in relations):
+            return None
+        sources = getattr(self, "_plan_property_sources", {})
+        shared_sources = set.intersection(*(set(sources.get(r, ())) for r in relations))
+        fields = self._datatype_properties_mentioned_in_plan_line(plan)
+        outputs = set(self._ordered_explicit_output_classes(plan))
+        endpoints = getattr(self, "_plan_object_property_endpoints", {})
+        edge_owners = [
+            {owner for pair in endpoints.get(r, ()) for owner in pair}
+            for r in relations
+        ]
+        record_owners = {
+            owner for owner in outputs
+            if sum(any(self._plan_class_is_subclass_of(owner, c) for c in ends)
+                   for ends in edge_owners) >= 2
+        }
+        mapped = getattr(self, "_plan_mapped_record_fields", {})
+        candidates = {
+            field for source in shared_sources for record in record_owners
+            for field in fields & set(mapped.get((source, record), ()))
+            if re.search(r"(?:^|_)(?:alteration|direction|polarity|trend)(?:_|$)",
+                         self._local_name(field), re.IGNORECASE)
+        }
+        return next(iter(candidates)) if len(candidates) == 1 else None
+
+    def _current_record_direction(self, display: str) -> str | None:
+        """An upstream adjective before the question does not constrain the record."""
+        from fqma_engine.Tools.MappingGroundedRepair import MappingGroundedRepair
+
+        interrogative = re.search(r"哪些|什么|何种|哪种|\b(?:which|what)\b", display or "", re.I)
+        if not interrogative:
+            return None
+        before = MappingGroundedRepair._direction_signals(display[:interrogative.start()])
+        after = MappingGroundedRepair._direction_signals(display[interrogative.end():])
+        if len(after) != 1 or before or re.search(r"或者|或是|还是|抑或|\bor\b", display, re.I):
+            return None
+        return next(iter(after))
+
+    @staticmethod
+    def _nonaffirmative_record_direction(display: str) -> bool:
+        return bool(re.search(
+            r"(?i)(?:不(?:考虑|包括|是|呈|出现|伴随)|排除|并非|未(?:见|发生)|"
+            r"\b(?:not|without|excluding)\b)[^；;。.!?？]{0,8}"
+            r"(?:上调|下调|升高|降低|上升|下降|increase|decrease|upregulat|downregulat)",
+            display or "",
+        ))
+
+    def _record_direction_constraints(self, text: str, field: str) -> list[str | None]:
+        """Read only positive scalar equality on the scoped RDF property."""
+        from fqma_engine.Tools.mapped_direction import literal_direction
+
+        name = getattr(self, "_plan_qname_by_uri", {}).get(field)
+        if not name:
+            return []
+        exact = re.escape(name) + r"""\s*=\s*(?:"([^"\\]+)"|'([^'\\]+)'|([\w-]+))"""
+        values = []
+        for clause in re.split(r"[;；]", text):
+            condition = re.match(r"\s*(?:条件|筛选|过滤|where|filter|constraint|constrain)\s*[:：]?\s*(.*)",
+                                 clause, re.I)
+            if not condition or re.search(r"\b(?:OR|NOT)\b|或者|或是|不等于", condition[1], re.I):
+                continue
+            for atom in re.split(r"\s+AND\s+|\s*且\s*", condition[1], flags=re.I):
+                match = re.fullmatch(exact + r"\s*[.。]?\s*", atom.strip(), re.I)
+                if match:
+                    values.append(literal_direction(next(v for v in match.groups() if v is not None)))
+        return values
+
+    def project_requested_record_fields(self, query: str, formal: str, display: str) -> str:
+        """Project already-bound payload variables on the step's observation subject."""
+        from fqma_engine.Tools.MappingGroundedRepair import MappingGroundedRepair
+
+        central_field = self._record_direction_field(formal)
+        if not central_field:
+            return query
+        select = re.search(r"\bSELECT\s+(?:(?:DISTINCT|REDUCED)\s+)?(?P<vars>(?:\?\w+\s+)+)WHERE\b", query, re.I)
+        if not select or re.search(r"\b(?:GROUP|HAVING|UNION|MINUS|EXISTS)\b", query, re.I):
+            return query
+        plan = self._mask_quoted_plan_literals(formal)
+        allowed = self._datatype_properties_mentioned_in_plan_line(plan)
+        outputs = set(self._ordered_explicit_output_classes(plan))
+        relations = self._object_properties_mentioned_in_plan_line(plan)
+        shared = set.intersection(*(set(self._plan_property_sources.get(r, ())) for r in relations))
+        prefixes = MappingGroundedRepair._prefixes(query)
+        mapped = self._plan_mapped_record_fields
+        roles = (
+            (r"direction|alteration|polarity|trend", r"变化方向|表达方向|变化趋势|(?:direction|polarity) of|(?:change|expression) direction"),
+            (r"host", r"宿主物种|研究宿主|host species|study host"),
+            (r"evidence|reference", r"文献编号|证据文献|参考文献|references?|publication (?:id|number)"),
+            (r"index|id", r"记录(?:号|编号)|(?:record|observation) (?:id|index|number)"),
+        )
+        # Pairs must be RDF terms in actual triple patterns. A SELECT, a
+        # free-text label, or an object variable on another subject is insufficient.
+        token = r"(?:[A-Za-z_]\w*:[\w.-]+|<[^<>\s]+>)"
+        triples = list(re.finditer(
+            rf"(?m)^\s*(?:OPTIONAL\s*\{{\s*)?(\?\w+)\s+(a|{token})\s+({token}|\?\w+)\s*\.", query
+        ))
+        owners = {}
+        for triple in triples:
+            subject, pred, obj = triple.groups()
+            pred_uri = str(MappingGroundedRepair._expand_term(pred, prefixes))
+            owner = str(MappingGroundedRepair._expand_term(obj, prefixes))
+            if (pred == "a" or pred_uri == str(RDF.type)) and owner in outputs:
+                owners.setdefault(subject, set()).add(owner)
+
+        record_owners = {
+            owner for owner in outputs for source in shared
+            if central_field in mapped.get((source, owner), ())
+        }
+        projected = select["vars"].split()
+        additions = []
+        aliases = set(re.findall(r"\bAS\s+(\?\w+)\s*\)", query, re.I))
+        for tokens, cue in roles:
+            if not re.search(cue, display, re.I):
+                continue
+            candidates = set()
+            for triple in triples:
+                subject, pred, obj = triple.groups()
+                prop = str(MappingGroundedRepair._expand_term(pred, prefixes))
+                if prop not in allowed or not obj.startswith("?") or obj in aliases:
+                    continue
+                words = self._local_name(prop).casefold().split("_")
+                if not any(re.fullmatch(tokens, word) for word in words):
+                    continue
+                if any(prop in mapped.get((source, owner), ()) for source in shared
+                       for owner in owners.get(subject, ()) if owner in record_owners):
+                    candidates.add(obj)
+            if len(candidates) == 1:
+                value = next(iter(candidates))
+                if value not in projected and value not in additions:
+                    additions.append(value)
+        if not additions:
+            return query
+        return query[:select.end("vars")] + " ".join(additions) + " " + query[select.end("vars"):]
+
     def _repair_unique_display_direction_qualifier(
         self,
         subqueries: list[dict],
@@ -9052,6 +9260,21 @@ class QueryPlanner:
                     if direction_by_id.get(dependency) is not None
                 },
             )
+            field = self._record_direction_field(text)
+            if field:
+                display = item.get("display_question", "")
+                requested = None if self._nonaffirmative_record_direction(display) else (
+                    requested or self._current_record_direction(display)
+                )
+                constraints = self._record_direction_constraints(text, field)
+                if (requested and not constraints and getattr(self, "_allow_record_direction_repair", False)
+                        and not self._datatype_property_is_explicit_condition(text, field)):
+                    qname = qnames[field]
+                    text = text.rstrip(" .。") + f'; constrain {qname} = "{requested}".'
+                    item["question"] = text
+                    constraints = [requested]
+                direction_by_id[item_id] = constraints[0] if len(constraints) == 1 else None
+                continue
             existing = self._formal_plan_direction(text)
             inherited = requested is not None and any(
                 direction_by_id.get(dependency) == requested
@@ -9112,6 +9335,82 @@ class QueryPlanner:
                 + str(qualifier_qname)
             )
         return repaired
+
+    def _detached_record_violations(
+        self, steps, outputs_by_id, properties_by_id, datatype_by_id
+    ) -> list[str]:
+        """Detect when an endpoint-only fork drops the original record participant."""
+        references = getattr(self, "_plan_reference_properties", set())
+        if not references:
+            return []
+        endpoints = self._plan_object_property_endpoints
+        children = {}
+        dependencies = {}
+        for step in steps:
+            raw_id = step.get("id")
+            raw_deps = step.get("dependencies", [])
+            if not str(raw_id).isdigit() or not isinstance(raw_deps, list):
+                continue
+            step_id = int(raw_id)
+            deps = [int(dep) for dep in raw_deps if str(dep).isdigit()]
+            dependencies[step_id] = deps
+            for dep in deps:
+                children.setdefault(dep, set()).add(step_id)
+
+        violations = []
+        for node, fields in datatype_by_id.items():
+            if not fields & references or len(dependencies.get(node, [])) != 1:
+                continue
+            parent = dependencies[node][0]
+            if len(children.get(parent, ())) < 2 or len(outputs_by_id.get(parent, ())) != 1:
+                continue
+            endpoint = outputs_by_id[parent][0]
+            origins = {
+                cls for dep in dependencies.get(parent, ()) for cls in outputs_by_id.get(dep, ())
+            } - {endpoint}
+            for record in set(outputs_by_id[node]) - origins - {endpoint}:
+                mapped = {
+                    field for (_, cls), props in self._plan_mapped_record_fields.items()
+                    if cls == record for field in props
+                }
+                owned = {field for field in fields if field in mapped or self._datatype_property_accepts_class(field, record)}
+                if not (owned & references and owned - references):
+                    continue
+                edges = properties_by_id[node]
+                def participant_edges(cls):
+                    result = set()
+                    for prop in edges:
+                        for left, right in endpoints.get(prop, ()):
+                            if (
+                                self._plan_class_is_subclass_of(record, left)
+                                and self._plan_class_is_subclass_of(cls, right)
+                            ) or (
+                                self._plan_class_is_subclass_of(record, right)
+                                and self._plan_class_is_subclass_of(cls, left)
+                            ):
+                                result.add(prop)
+                    return result
+                target_edges = participant_edges(endpoint)
+                field_sources = [self._datatype_projection_sources(field) for field in owned]
+                for origin in sorted(origins):
+                    origin_edges = participant_edges(origin)
+                    if not any(
+                        origin_edge != target_edge and set.intersection(
+                            self._object_traversal_sources(origin_edge),
+                            self._object_traversal_sources(target_edge), *field_sources,
+                        )
+                        for origin_edge in origin_edges for target_edge in target_edges
+                    ):
+                        continue
+                    q = self._plan_qname_by_uri
+                    fields_text = ", ".join(sorted(q[field] for field in owned))
+                    violations.append(
+                        f"PLAN_DETACHED_RECORD Q{node}: Q{parent}只返回{q[endpoint]}，"
+                        f"按该键回查文献丢失原参与者{q[origin]}。请在Q{parent}从原参与者"
+                        f"沿已映射路径取{q[record]}及{q[endpoint]}，同一步返回该记录、"
+                        f"参与者键及{fields_text}。后续关联使用这一步同一行的键和上下文。"
+                    )
+        return violations
 
     def _validate_plan_contract(
         self,
@@ -9501,7 +9800,13 @@ class QueryPlanner:
                 violations.append(
                     f"PLAN_DATATYPE_SCOPE Q{item_id}: 数据属性 "
                     f"{self._plan_qname_by_uri.get(datatype_uri, self._local_name(datatype_uri))} "
-                    "既不属于本步输出类，也未作为对象边另一端的明示条件"
+                    "既不属于本步输出类，也未作为对象边另一端的明示条件。"
+                    "其 OWL domain 为 "
+                    + ", ".join(self._plan_qname_by_uri.get(uri, uri) for uri in sorted(
+                        self._plan_datatype_property_domains[datatype_uri]
+                    ))
+                    + "；当前输出为 "
+                    + ", ".join(self._plan_qname_by_uri.get(uri, uri) for uri in outputs)
                 )
 
             display_direction = self._scoped_display_direction(
@@ -9546,7 +9851,19 @@ class QueryPlanner:
             formal_direction_by_id[item_id] = (
                 scoped_property_direction or formal_direction
             )
-            if display_direction is not None:
+            field = self._record_direction_field(text)
+            if field:
+                requested = display_direction or self._current_record_direction(item.get("display_question", ""))
+                constraints = self._record_direction_constraints(text, field)
+                observed = constraints[0] if len(constraints) == 1 else None
+                formal_direction_by_id[item_id] = observed
+                if requested and (observed != requested or
+                                  self._nonaffirmative_record_direction(item.get("display_question", ""))):
+                    violations.append(
+                        f"PLAN_DIRECTION_PRESERVATION Q{item_id}: 观察记录的方向字段"
+                        f"缺少与当前问题 {requested} 一致的明确等值条件"
+                    )
+            elif display_direction is not None:
                 # A dependent display question may repeat the upstream
                 # direction merely to identify "those entities".  That
                 # polarity belongs to the earlier relation and must not be
@@ -9674,7 +9991,12 @@ class QueryPlanner:
                 if not handoff_candidates:
                     violations.append(
                         f"PLAN_HANDOFF Q{item_id}: Q{dependency} 的所有返回类均无法"
-                        "通过本步明示边连到当前新返回类"
+                        "通过本步明示边连到当前新返回类。上游返回："
+                        + ", ".join(self._plan_qname_by_uri.get(uri, uri) for uri in dependency_outputs)
+                        + "；本步返回："
+                        + ", ".join(self._plan_qname_by_uri.get(uri, uri) for uri in outputs)
+                        + "；已声明边："
+                        + (", ".join(self._plan_qname_by_uri.get(uri, uri) for uri in sorted(properties)) or "无")
                     )
                 elif len(handoff_candidates) > 1:
                     violations.append(
@@ -9695,6 +10017,9 @@ class QueryPlanner:
             ):
                 violations.append(f"PLAN_PLACEHOLDER Q{item_id}: 子查询是空占位句")
 
+        violations.extend(self._detached_record_violations(
+            subqueries, outputs_by_id, properties_by_id, datatype_by_id
+        ))
         if len(subqueries) > 1:
             root_normalized = self._normalized_plan_sentence(question)
             for item in subqueries:
@@ -11136,6 +11461,23 @@ class QueryPlanner:
             print("🧬 联邦计划契约：已删除上游已完成的祖先路径，仅保留当前直接边")
         return dependency_trimmed
 
+    def _plan_log_structure(self, steps: list[dict]) -> list[dict]:
+        """Log only schema terms and dependencies, never prompts, literals or data."""
+        def labels(uris):
+            return [self._plan_qname_by_uri.get(uri, uri) for uri in uris]
+
+        structure = []
+        for step in steps:
+            text = self._mask_quoted_plan_literals(str(step.get("question", "")))
+            structure.append({
+                "step": step.get("id"),
+                "requires": step.get("dependencies", []),
+                "outputs": labels(self._ordered_explicit_output_classes(text)),
+                "object_properties": labels(sorted(self._object_properties_mentioned_in_plan_line(text))),
+                "data_properties": labels(sorted(self._datatype_properties_mentioned_in_plan_line(text))),
+            })
+        return structure
+
     def get_subqueries(self, question):
         """Return a fully validated and normalized dependency plan.
 
@@ -11151,6 +11493,9 @@ class QueryPlanner:
             subqueries, parse_errors = self._parse_subquery_candidate(
                 candidate_text
             )
+            diagnostics = logging.getLogger(__name__)
+            if diagnostics.isEnabledFor(logging.INFO):
+                candidate_structure = self._plan_log_structure(subqueries)
             if not parse_errors:
                 subqueries = self._normalize_unique_owl_datatype_qnames(
                     subqueries
@@ -11278,6 +11623,13 @@ class QueryPlanner:
                 violations = self._validate_plan_contract(
                     question,
                     normalized,
+                )
+            if diagnostics.isEnabledFor(logging.INFO):
+                diagnostics.info(
+                    "plan_contract attempt=%s candidate=%s checked=%s violations=%s",
+                    attempt + 1, candidate_structure,
+                    self._plan_log_structure(normalized if normalized is not None else subqueries),
+                    [self._mask_quoted_plan_literals(str(error)) for error in violations],
                 )
             if not violations and normalized is not None:
                 contracted_plan = self._annotate_execution_output_classes(
@@ -11712,9 +12064,21 @@ class SparQLGenerator:
                 violations.append("缺少依赖占位符：" + ", ".join(missing))
             if unexpected:
                 violations.append("引用了未声明占位符：" + ", ".join(unexpected))
+        # A correlated VALUES input has one outer filter per column. Only a
+        # locally verified annotation contract can authorize this expansion.
+        tuple_inputs = {}
+        for dependency in dependencies or []:
+            raw_id = dependency.get("id", dependency.get("index"))
+            token = f"<<SUBQUERY_{raw_id}>>"
+            if raw_placeholders.count(token) < 2:
+                continue
+            from fqma_engine.Tools.HostScopedAnnotation import validated_annotation_row_keys
+            fields = validated_annotation_row_keys(sparql, dependency)
+            if fields and len(fields) == raw_placeholders.count(token):
+                tuple_inputs[token] = fields
         repeated = sorted(
             placeholder
-            for placeholder in expected_placeholders
+            for placeholder in expected_placeholders - tuple_inputs.keys()
             if raw_placeholders.count(placeholder) > 1
         )
         if repeated:
@@ -11726,10 +12090,11 @@ class SparQLGenerator:
                 structural_text,
                 re.IGNORECASE,
             ))
-        dependency_filters = {
-            match.group("placeholder"): match.group("variable")[1:]
-            for match in filter_matches
-        }
+        dependency_filters = {}
+        for match in filter_matches:
+            dependency_filters.setdefault(match.group("placeholder"), []).append(
+                match.group("variable")[1:]
+            )
         missing_filters = sorted(expected_placeholders - set(dependency_filters))
         if missing_filters:
             violations.append(
@@ -11738,7 +12103,7 @@ class SparQLGenerator:
             )
         repeated_filters = sorted(
             placeholder
-            for placeholder in expected_placeholders
+            for placeholder in expected_placeholders - tuple_inputs.keys()
             if sum(
                 match.group("placeholder") == placeholder
                 for match in filter_matches
@@ -11841,7 +12206,8 @@ class SparQLGenerator:
             )
         unbound_filters = sorted({
             placeholder
-            for placeholder, variable in dependency_filters.items()
+            for placeholder, variables in dependency_filters.items()
+            for variable in variables
             if variable not in bound_variables
         })
         if unbound_filters:
@@ -11879,14 +12245,11 @@ class SparQLGenerator:
             if raw_id is None or not handoff_variable:
                 continue
             placeholder = f"<<SUBQUERY_{raw_id}>>"
-            actual_filter_variable = dependency_filters.get(placeholder)
-            if (
-                actual_filter_variable
-                and actual_filter_variable != handoff_variable
-            ):
+            actual_filter_variables = dependency_filters.get(placeholder, [])
+            if actual_filter_variables and handoff_variable not in actual_filter_variables:
                 violations.append(
                     f"{placeholder} 必须约束声明的交接变量 "
-                    f"?{handoff_variable}，实际为 ?{actual_filter_variable}"
+                    f"?{handoff_variable}，实际为 " + ", ".join("?" + v for v in actual_filter_variables)
                 )
             if handoff_variable not in bound_variables:
                 violations.append(
@@ -14002,6 +14365,29 @@ class SparQLGenerator:
             ):
                 typed_subjects.setdefault(obj, set()).add(subject)
 
+        # A selected citation and a fact from the same record describe a
+        # source observation. Include its OWL key even when the next step
+        # consumes a different entity. DISTINCT must not merge two such
+        # observations just because their requested attributes are identical.
+        # Only extend a flat SELECT: lifting a key from a nested OPTIONAL
+        # would force records to exist for otherwise unbound inputs.
+        structural = mask_sparql_comments_and_strings(sparql)
+        if self.allow_generation_repair and structural.count("{") == 1:
+            citation_properties = set(self.ontology.subjects(RDFS.subPropertyOf, DCTERMS.references))
+            if citation_properties:
+                projected_terms = {Variable(name[1:]) for name in projected}
+                for class_uri, subjects in typed_subjects.items():
+                    if len(subjects) != 1 or class_uri in expected_uris:
+                        continue
+                    subject = next(iter(subjects))
+                    record_fields = {
+                        predicate for owner, predicate, value in triples
+                        if owner == subject and value in projected_terms
+                        and (predicate, RDF.type, OWL.DatatypeProperty) in self.ontology
+                    }
+                    if record_fields & citation_properties and record_fields - citation_properties:
+                        expected_uris.append(class_uri)
+
         additions: list[str] = []
         added_variables: list[str] = []
         rewritten_projected = list(projected)
@@ -14422,6 +14808,14 @@ class SparQLGenerator:
         )
 
         result = self.llm.invoke(sparql_query)
+        # Query annotations declare correlated inputs; actual values are supplied only by the executor.
+        self.input_row_keys = {}
+        if self.allow_generation_repair:
+            for dep_id, variables in re.findall(
+                r"(?im)^\s*#\s*@input-row\s+(\d+)\s+((?:\?[A-Za-z_]\w*[ \t]*)+)\s*$",
+                result.content,
+            ):
+                self.input_row_keys[int(dep_id)] = re.findall(r"\?([A-Za-z_]\w*)", variables)
 
         print(f"\n🔍 LLM原始输出:\n{result.content[:800]}")
 
@@ -14800,17 +15194,19 @@ class SparQLGenerator:
                 if expose_placeholder
                 else f"依赖子查询 {dep['id']}"
             )
+            upstream_columns = _selected_variables(dep.get("generated_sparql") or dep.get("sparql") or "")
             execution_rule = (
-                f"  - 规则: {placeholder} 只传递上述交接类的实体身份值。"
+                f"  - 规则: {placeholder} 传递已声明的行交接键。"
                 if expose_placeholder
                 else "  - 规则: 生成阶段不写工作流占位符；后续 Rule 6 "
-                "只传递上述交接类的实体身份值，并依据本体与 Mapping 补齐交接约束。"
+                "将根据交接身份及明确声明的同行限定列从上游实查行构造约束。"
             )
             formatted.append(
                 f"{dependency_header}\n"
                 f"  - 上游形式输出类: {output_classes}\n"
                 f"  - 本步 OWL 边选定的交接类: {handoff_class}\n"
                 f"  - 上游交接身份变量: {handoff_identity}\n"
+                f"  - 上游实际投影列: {', '.join('?' + column for column in upstream_columns)}\n"
                 f"{execution_rule}"
                 f"不要复写上游查询路径，也不要自动继承宿主、干预、"
                 f"实验条件、P 值或方向；"

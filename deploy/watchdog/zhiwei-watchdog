@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+cd -- "$(dirname -- "$(readlink -f -- "$0")")/.."
+source .deploy/common
+set -a
+source config/database.env
+set +a
+exec flock --nonblock --close "$B/run/zhiwei-start.lock" "$B/envs/Zhiwei-Agent/bin/python" "$B/bin/zhiwei-watchdog.py" "$@"

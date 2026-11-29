@@ -36,6 +36,10 @@ from fqma_engine.agents.QueryPlanningAndGeneration import (
 from fqma_engine.agents.ResultAggregation import ResultAggregation
 from fqma_engine.agents.SemanticQueryRepair import QueryChecker, QueryRepairer
 from fqma_engine.Tools.MappingGroundedRepair import MappingGroundedRepair
+from fqma_engine.Tools.HostScopedAnnotation import (
+    complete_annotation_enrichment,
+    restore_declared_annotation_projection,
+)
 from fqma_engine.Tools.NativeRelationshipEndpoint import (
     normalize_native_relationship_endpoints,
 )
@@ -138,6 +142,7 @@ class QueryWorkflow:
         ontology_path = config.get_active_ontology_path() if self._ontology_enabled else None
         self.query_planner = QueryPlanner(
             config.model,
+            allow_record_direction_repair=self._repair_enabled,
             ontology_path=ontology_path,
             strict_switch_isolation=self._strict_switch_isolation,
             source_contracts=(
@@ -575,6 +580,11 @@ class QueryWorkflow:
                 current_subquery.get("expected_output_classes"),
             ),
         )
+        if self._ontology_enabled and self._repair_enabled:
+            sparql_query = self.query_planner.project_requested_record_fields(
+                sparql_query, current_subquery.get("question", ""),
+                current_subquery.get("display_question", ""),
+            )
         # 保留模型第一次生成的原始查询作为消融审计证据。后续形式化修复仍写入
         # current_sparql，但不能反过来覆盖规划卡片，否则界面会把“修复前”和
         # “修复后”显示成同一条语句，掩盖 Rule 1--6 的真实贡献。
@@ -806,6 +816,14 @@ class QueryWorkflow:
                         state,
                         f"【语义修复｜方向限定去重后】\n{sparql_query}",
                     )
+            if self._ontology_enabled:
+                annotation_query = complete_annotation_enrichment(
+                    sparql_query, dependencies, str(state.get("question", "") or ""),
+                    str(current_subquery.get("display_question", "") or ""),
+                )
+                if annotation_query:
+                    sparql_query = annotation_query
+                    self._emit(state, "【通路注释】按上游记录的实体与宿主查询，保留未匹配的研究记录。")
         self._emit(state, f"第 {current_index + 1} 个 SPARQL 查询生成完成")
         sparql_query = self._apply_reified_qualifier_contract(
             state,
@@ -997,8 +1015,12 @@ class QueryWorkflow:
             sparql_query,
             dependencies,
         )
-        current_vars = self._extract_sparql_variables(query)
+        current_vars = self._extract_sparql_variables(mask_sparql_comments_and_strings(query))
         filter_lines: List[str] = []
+        declared_keys = getattr(self.sparql_generator, "input_row_keys", {})
+        declared_ids = {int(dep["id"]) for dep in dependencies if dep.get("id")}
+        if set(declared_keys) - declared_ids:
+            raise QueryExecutableContractSafetyStop("同行交接键引用了未声明的上游步骤")
 
         def has_legal_filter(placeholder: str) -> bool:
             return bool(re.search(
@@ -1044,7 +1066,17 @@ class QueryWorkflow:
             else:
                 filter_var = shared_vars[0]
 
-            filter_lines.append(f"  FILTER (?{filter_var} IN ({placeholder}))")
+            keys = declared_keys.get(int(upstream_id), [])
+            if keys:
+                if not set(keys) <= set(shared_vars):
+                    raise QueryExecutableContractSafetyStop("同行交接键必须同时出现在上游投影和当前查询中")
+                identity = dependency.get("handoff_projection_variable")
+                if identity and identity.lstrip("?") not in keys:
+                    raise QueryExecutableContractSafetyStop("同行交接键缺少已声明的实体身份列")
+            else:
+                keys = [filter_var]
+            for key in dict.fromkeys(keys):
+                filter_lines.append(f"  FILTER (?{key} IN ({placeholder}))")
 
         if not filter_lines:
             return query
@@ -2272,6 +2304,7 @@ class QueryWorkflow:
         current_index = state["current_index"]
         current_subquery = state["current_subquery"] or {}
         current_sparql = state["current_sparql"]
+        dependencies = self._resolve_dependencies(state)
         if getattr(self, "_repair_enabled", True):
             # An LLM repair can reintroduce an opaque endpoint IRI after the
             # generation-stage identity pass.  Reapply the same formal
@@ -2290,6 +2323,12 @@ class QueryWorkflow:
                     f"【语义修复｜联邦身份投影复核】{evidence}。",
                 )
             current_sparql = self._prune_exact_filter_projection(current_sparql)
+            if getattr(self, "_ontology_enabled", True):
+                current_sparql = restore_declared_annotation_projection(
+                    current_sparql,
+                    dependencies,
+                    current_subquery.get("formal_question") or current_subquery.get("question") or "",
+                )
             current_sparql = self._apply_reified_qualifier_contract(
                 state,
                 current_sparql,
@@ -2304,7 +2343,6 @@ class QueryWorkflow:
                 "每次修复后都会重新执行 Rule 1--6，仍失败则停止而不访问数据库。",
             )
         # Rule 6 只比较计划图中声明依赖的上游 SPARQL，不把无关子查询混进来。
-        dependencies = self._resolve_dependencies(state)
         dependency_queries = [
             dependency.get("generated_sparql", "")
             for dependency in dependencies
@@ -2941,8 +2979,7 @@ class QueryWorkflow:
                 )
             self._emit(
                 state,
-                f"子查询 {current_index + 1} 转换后的查询语言: "
-                f"{conversion.display_query}",
+                f"子查询 {current_index + 1} 已完成路由，等待数据源执行。",
             )
             reordered_candidates = [
                 candidate,
@@ -4657,27 +4694,6 @@ class QueryWorkflow:
             return None
         return unique[0]
 
-    def _display_query_for_execution(
-        self,
-        execution_query: str,
-        source_key: str,
-        execution_adapter: str,
-        *,
-        fallback: str = "",
-    ) -> str:
-        """Return an auditable display query without requiring test adapters.
-
-        The production executor can ask Ontop for its final SQL reformulation.
-        Lightweight executors used by integrations and regression tests only
-        implement conversion/execution, so retain their already supplied
-        display query rather than making the display-only feature a runtime
-        requirement.
-        """
-        formatter = getattr(self.executor, "display_query_for_execution", None)
-        if callable(formatter):
-            return formatter(execution_query, source_key, execution_adapter)
-        return fallback or execution_query
-
     def _execute_query(self, state: QueryWorkflowState) -> QueryWorkflowState:
         current_index = state["current_index"]
         self._emit(state, f"正在执行第 {current_index + 1} 个查询...")
@@ -4686,22 +4702,6 @@ class QueryWorkflow:
         selected_db = state["selected_database"]
         final_execution_query = state["current_execution_query"]
         final_execution_adapter = state["current_execution_adapter"]
-        final_display_query = self._display_query_for_execution(
-            final_execution_query,
-            selected_db,
-            final_execution_adapter,
-            fallback=state.get("current_converted_query", ""),
-        )
-        if (
-            final_execution_adapter == "ontop"
-            and final_display_query
-            and not final_display_query.startswith("(Ontop")
-        ):
-            self._emit(
-                state,
-                f"子查询 {current_index + 1} Ontop 改写后的 SQL: "
-                f"{final_display_query}",
-            )
         if state.get("current_conversion_failed"):
             result = []
             execution_failures.append((
@@ -4762,12 +4762,6 @@ class QueryWorkflow:
                             self._upstream_projection_columns(state),
                             self._upstream_handoff_projection_columns(state),
                         )
-                    alternative_display = self._display_query_for_execution(
-                        alternative_execution,
-                        candidate,
-                        alternative.execution_adapter,
-                        fallback=alternative.display_query,
-                    )
                     had_successful_execution = bool(successful_execution_sources)
                     alternative_result = self._execute_read_only_with_retry(
                         alternative_execution,
@@ -4785,18 +4779,15 @@ class QueryWorkflow:
                 # If every earlier adapter failed, an empty result from this
                 # candidate is still the only trustworthy execution context
                 # for schema-grounded zero-row repair.
-                if not had_successful_execution:
+                if not had_successful_execution or alternative_result:
+                    # Retain the evidence even when this successful execution
+                    # returned zero rows after an earlier source failed.
+                    result = alternative_result
                     selected_db = candidate
-                    final_display_query = alternative_display
                     final_execution_query = alternative_execution
                     final_execution_adapter = alternative.execution_adapter
 
                 if alternative_result:
-                    result = alternative_result
-                    selected_db = candidate
-                    final_display_query = alternative_display
-                    final_execution_query = alternative_execution
-                    final_execution_adapter = alternative.execution_adapter
                     self._emit(
                         state,
                         f"【联邦回退】命中 {len(result)} 条记录，采用 {config.describe_database_source(candidate)} 的 Mapping 结果。",
@@ -4823,6 +4814,20 @@ class QueryWorkflow:
                         f"{failed_suffix}；保留 0 行证据并允许受限修复。",
                     )
 
+        db = config.DATASET_CONFIG["databases"].get(selected_db, {})
+        native_query = getattr(result, "native_query", None)
+        if (not hasattr(result, "native_query") and successful_execution_sources
+                and final_execution_adapter == "native"):
+            # Direct integrations may still return ordinary lists. Their actual
+            # call argument is the native statement, including substituted values.
+            engine = str(db.get("engine", "")).lower()
+            if engine in {"neo4j", "mysql", "postgresql"}:
+                native_query = {
+                    "engine": engine, "language": "Cypher" if engine == "neo4j" else "SQL",
+                    "text": final_execution_query, "provenance": "executed",
+                }
+        final_display_query = native_query["text"] if native_query else ""
+
         # Rule 2 的执行反馈：只有修复开关 ON 才允许根据真实的 0 行结果做一次
         # 受限重试。OFF 路径会直接保留原查询及空表，绝不暗中改写。
         if (
@@ -4844,6 +4849,13 @@ class QueryWorkflow:
                 annotation_normalized = self.repairer.normalize_owl_annotation_literals(
                     state["current_sparql"]
                 )
+                if (self._ontology_enabled and final_execution_adapter == "ontop" and db.get("ontop")
+                        and annotation_normalized == state["current_sparql"]):
+                    from fqma_engine.Tools.mapped_direction import mapped_direction_literal
+                    annotation_normalized = mapped_direction_literal(
+                        annotation_normalized, self.query_planner, selected_db,
+                        config.get_ontop_endpoint(selected_db),
+                    )
             except Exception as exc:
                 zero_result_repair_failed = True
                 annotation_normalized = state["current_sparql"]
@@ -4855,10 +4867,10 @@ class QueryWorkflow:
             if annotation_normalized != state["current_sparql"]:
                 self._emit(
                     state,
-                    "【语义修复｜OWL 受控词表】0 行结果命中当前数据属性的 OWL "
+                    "【语义修复｜字段取值】0 行结果命中当前记录和字段的"
                     "取值词表；仅规范化一个可验证的词形后重试。",
                 )
-                self._emit(state, f"【语义修复｜OWL 受控词表后】\n{annotation_normalized}")
+                self._emit(state, f"【语义修复｜字段取值后】\n{annotation_normalized}")
                 return {
                     "current_sparql": annotation_normalized,
                     "zero_result_repair_iteration": state.get("zero_result_repair_iteration", 0) + 1,
@@ -5040,14 +5052,41 @@ class QueryWorkflow:
             # mapping/data into a false-positive answer.
 
         query_results = dict(state.get("query_results", {}))
-        query_results[current_index + 1] = result
+        query_results[current_index + 1] = list(result)
+        subqueries = list(state.get("subqueries", []))
+        if native_query:
+            status = "available"
+            label = "Ontop 改写后的 SQL" if native_query["provenance"] == "reformulated" else "转换后的查询语言"
+            self._emit(state, f"子查询 {current_index + 1} {label}: {final_display_query}")
+        elif state.get("current_upstream_empty"):
+            status = "skipped"
+        elif successful_execution_sources:
+            status = "unavailable"
+        else:
+            status = "failed"
+        if current_index < len(subqueries):
+            subqueries[current_index] = {
+                **subqueries[current_index],
+                "native_query": native_query,
+                "native_query_status": status,
+            }
+        load_records = getattr(self.executor, "relationship_source_records", None)
+        if result and len(subqueries) > 1 and db.get("engine") == "Neo4j" and callable(load_records):
+            try:
+                records = load_records(selected_db, final_execution_query)
+            except Exception as exc:
+                self._emit(state, f"关系来源记录查询失败（{type(exc).__name__}），已保留原查询结果。")
+            else:
+                if records:
+                    subqueries[current_index] = {**subqueries[current_index], "source_records": records}
 
         converted_queries = list(state.get("converted_queries", []))
         converted_queries.append(final_display_query)
         routed_sources = list(state.get("routed_sources", []))
         routed_sources.append({
             "source": str(selected_db),
-            "adapter": str(final_execution_adapter or "native"),
+            "adapter": "native" if native_query and native_query["provenance"] == "executed"
+            else str(final_execution_adapter or "native"),
         })
 
         self._emit(
@@ -5056,6 +5095,7 @@ class QueryWorkflow:
         )
         return {
             "query_results": query_results,
+            "subqueries": subqueries,
             "converted_queries": converted_queries,
             "routed_sources": routed_sources,
             "selected_database": selected_db,

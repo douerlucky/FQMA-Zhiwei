@@ -1,4 +1,8 @@
 import re
+from collections import Counter
+from rdflib import RDF, URIRef, Variable
+from fqma_engine.agents.QueryPlanningAndGeneration import SparQLGenerator
+from fqma_engine.sparql_lexical import mask_sparql_comments_and_strings
 import csv
 import io
 import json
@@ -208,21 +212,23 @@ class ResultAggregation:
         sub_question: str,
         queries: List[str],
         results: Dict[int, List[Any]],
+        subqueries=None,
     ) -> Tuple[str, str]:
         """生成跨子查询联合汇总表，并同步返回CSV。"""
         detected_attr = self.extract_return_fields(queries, results)
         row_maps_by_query = self._rows_to_dicts(detected_attr, results)
-        merged_rows = self._merge_query_rows(row_maps_by_query)
+        for step, subquery in enumerate(subqueries or [], 1):
+            evidence = subquery.get("source_records") or {}
+            if evidence.get("identity_bindings") and row_maps_by_query.get(step):
+                row_maps_by_query[step] = self._source_evidence_rows(row_maps_by_query[step], evidence)
+        merged_rows = self._merge_query_rows(row_maps_by_query, queries, subqueries)
 
         if not merged_rows:
             return "", ""
 
-        context_fields = self.extract_context_fields(sub_question)
-        if context_fields:
-            merged_rows = [self._with_context_fields(row, context_fields) for row in merged_rows]
-
+        # The combined table contains database evidence. Question text is not
+        # a substitute for missing values or for unprojected source fields.
         display_rows = [self._to_display_row(row) for row in merged_rows]
-        display_rows = self._filter_display_rows_for_summary(display_rows)
         headers = self._ordered_headers(display_rows)
         markdown = self._to_markdown_table(headers, display_rows)
         csv_text = self._to_csv(headers, display_rows)
@@ -369,29 +375,13 @@ class ResultAggregation:
         display_row = {}
         for key, value in row.items():
             display_key = self._display_header(key)
-            if display_key not in display_row or display_row[display_key] in ("", None):
-                display_row[display_key] = value
-            elif self._normalize_value(display_row[display_key]) != self._normalize_value(value):
-                display_row[f"{display_key}补充信息"] = value
+            if display_key in display_row:
+                disambiguated = f"{display_key} ({key})"
+                while disambiguated in display_row:
+                    disambiguated += "_"
+                display_key = disambiguated
+            display_row[display_key] = value
         return display_row
-
-    def _filter_display_rows_for_summary(self, rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        """联合汇总表优先展示完整证据链，避免上游孤立实体造成空白行。"""
-        if not rows:
-            return rows
-
-        critical_headers = [
-            header for header in ["微生物名称", "基因符号", "通路名称"]
-            if any(header in row for row in rows)
-        ]
-        if len(critical_headers) < 2:
-            return rows
-
-        complete_rows = [
-            row for row in rows
-            if all(str(row.get(header, "")).strip() for header in critical_headers)
-        ]
-        return complete_rows or rows
 
     def _display_header(self, header: str) -> str:
         clean_header = self._clean_header(header)
@@ -439,61 +429,132 @@ class ResultAggregation:
             row_maps_by_query[query_idx] = rows
         return row_maps_by_query
 
-    def _merge_query_rows(self, row_maps_by_query: Dict[int, List[Dict[str, Any]]]) -> List[Dict[str, Any]]:
-        rows1 = row_maps_by_query.get(1, [])
-        rows2 = row_maps_by_query.get(2, [])
-        rows3 = row_maps_by_query.get(3, [])
+    def _source_evidence_rows(self, projected, evidence):
+        """Use richer source records only when their columns cover the primary projection."""
+        columns = evidence.get("columns", [])
+        bindings = evidence["identity_bindings"]
+        if not isinstance(bindings, dict) or not columns or not isinstance(evidence.get("rows"), list):
+            return projected
+        field_names = [self._clean_header(bindings.get(col, col)) for col in columns]
+        original = list(projected[0])
+        if len(set(field_names)) != len(columns) or not set(original).issubset(field_names):
+            return projected
+        returned = Counter(tuple(row[k] for k in original) for row in projected)
+        details = []
+        for values in evidence["rows"]:
+            if not isinstance(values, (list, tuple)) or len(values) != len(columns):
+                return projected
+            record = dict(zip(field_names, values))
+            if tuple(record[k] for k in original) in returned:
+                details.append(record)
+        covered = Counter(tuple(row[k] for k in original) for row in details)
+        if returned - covered:
+            return projected
+        return details
 
-        if not rows1 and not rows2 and not rows3:
-            return []
+    @staticmethod
+    def _record_predicates(query):
+        """Resolve the full IRI for uniquely bound projection variables."""
+        bindings = {}
+        for _, predicate, target in SparQLGenerator._strict_sparql_bgp_triples(query) or []:
+            if isinstance(target, Variable) and isinstance(predicate, URIRef) and predicate != RDF.type:
+                bindings.setdefault(str(target), set()).add(predicate)
+        return {name: next(iter(values)) for name, values in bindings.items() if len(values) == 1}
 
-        if rows1 and rows2:
-            merged = self._join_rows(rows1, rows2)
-        else:
-            merged = [self._prefixed_row(1, row) for row in rows1] or [self._prefixed_row(2, row) for row in rows2]
-
-        if rows3:
-            merged = self._join_rows(merged, rows3)
-
-        return merged
-
-    def _join_rows(self, left_rows: List[Dict[str, Any]], right_rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        joined = []
-        for left in left_rows:
-            matches = [right for right in right_rows if self._rows_related(left, right)]
-            if matches:
-                for right in matches:
-                    joined.append(self._combine_rows(left, right))
-            else:
-                joined.append(dict(left))
-
-        left_keys = {self._normalize_value(value) for row in left_rows for value in row.values()}
-        for right in right_rows:
-            right_values = {self._normalize_value(value) for value in right.values()}
-            if not left_keys.intersection(right_values):
-                joined.append(self._combine_rows({}, right))
-
-        return self._deduplicate_rows(joined)
-
-    def _rows_related(self, left: Dict[str, Any], right: Dict[str, Any]) -> bool:
-        left_values = {self._normalize_value(value) for value in left.values() if value not in (None, "")}
-        right_values = {self._normalize_value(value) for value in right.values() if value not in (None, "")}
-        return bool(left_values.intersection(right_values))
-
-    def _combine_rows(self, left: Dict[str, Any], right: Dict[str, Any]) -> Dict[str, Any]:
-        combined = dict(left)
-        for key, value in right.items():
-            clean_key = self._clean_header(key)
-            if clean_key not in combined or combined[clean_key] in ("", None):
-                combined[clean_key] = value
-            elif self._normalize_value(combined[clean_key]) == self._normalize_value(value):
+    def _merge_query_rows(self, row_maps_by_query, queries=None, subqueries=None):
+        """Join on declared upstream variables and preserve each source field."""
+        merged = None
+        # For each input, keep the original variable, its final public column,
+        # and its proved predicate. Later dependencies can reuse an alias even
+        # when it was intentionally coalesced into the preceding step's key.
+        sources = {}
+        for step, rows in sorted(row_maps_by_query.items()):
+            if not rows:
+                return []
+            query = queries[step - 1] if queries and step <= len(queries) else ""
+            predicates = self._record_predicates(query)
+            fields = list(rows[0])
+            if merged is None:
+                merged = list(rows)
+                sources[step] = {f:(f,predicates.get(f)) for f in fields}
                 continue
-            else:
-                combined[f"{clean_key}_detail"] = value
-        return combined
+            if not merged:
+                return []
+            declared = re.findall(
+                r"\bFILTER\s*\(\s*\?([A-Za-z_]\w*)\s+IN\s*\(\s*<<SUBQUERY_(\d+)>>\s*\)\s*\)",
+                mask_sparql_comments_and_strings(query), re.IGNORECASE,
+            )
+            requests = [(field, [int(dep)]) for field, dep in declared] if declared else [
+                (field, list(sources)) for field in fields
+            ]
+            # Correlated VALUES supplies both keys from the study row. The
+            # OPTIONAL also binds the study host to a second predicate for
+            # comparison, but does not change the origin of the input key.
+            input_keys = ()
+            dep_ids = {int(dep) for _, dep in declared}
+            if subqueries and len(declared) > 1 and len(dep_ids) == 1:
+                from fqma_engine.Tools.HostScopedAnnotation import validated_annotation_row_keys
+                upstream_id = next(iter(dep_ids))
+                if 1 <= upstream_id < step and upstream_id <= len(subqueries):
+                    input_keys = validated_annotation_row_keys(query, subqueries[upstream_id - 1])
+            pairs = {}
+            for field, dependencies in requests:
+                if field not in fields:
+                    if declared:
+                        return []
+                    continue
+                predicate = predicates.get(field)
+                exact, aliases = set(), set()
+                for dep in dependencies:
+                    for name, (column, other) in sources.get(dep, {}).items():
+                        if name == field and (field in input_keys or predicate is None or other is None or predicate == other):
+                            exact.add(column)
+                        elif predicate is not None and other == predicate:
+                            aliases.add(column)
+                matches = exact or aliases
+                if len(matches) != 1:
+                    if declared:
+                        return []
+                    continue
+                column = next(iter(matches))
+                if field in pairs and pairs[field] != column:
+                    return []
+                pairs[field] = column
+            if not pairs:
+                return []
 
-    def _prefixed_row(self, query_idx: int, row: Dict[str, Any]) -> Dict[str, Any]:
-        return {self._clean_header(key): value for key, value in row.items()}
+            # Only the actual join columns have equal values by construction.
+            # In particular two non-key measurements with the same variable
+            # name are separate data, even when both happen to be null/equal.
+            public = dict(pairs)
+            occupied = set(merged[0]) | set(fields)
+            for field in fields:
+                if field in public:
+                    continue
+                column = field
+                if column in merged[0]:
+                    column = f"{field}_step_{step}"
+                    while column in occupied:
+                        column += "_"
+                public[field] = column
+                occupied.add(column)
+            index = {}
+            for row in rows:
+                key = tuple(row[field] for field in pairs)
+                if input_keys:
+                    usable = row[input_keys[0]] not in (None, "")
+                else:
+                    usable = all(value is not None and value != "" for value in key)
+                if usable:
+                    values = {public[field]: row[field] for field in fields if field not in pairs}
+                    index.setdefault(key, []).append(values)
+            merged = [
+                {**left, **extra} for left in merged
+                for extra in index.get(tuple(left[column] for column in pairs.values()), ())
+            ]
+            sources[step] = {f:(public[f],predicates.get(f)) for f in fields}
+        return merged or []
+
 
     def _ordered_headers(self, rows: List[Dict[str, Any]]) -> List[str]:
         preferred = [
@@ -548,22 +609,11 @@ class ResultAggregation:
             writer.writerow([row.get(header, "") for header in headers])
         return output.getvalue()
 
-    def _deduplicate_rows(self, rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        seen = set()
-        unique_rows = []
-        for row in rows:
-            key = tuple((field, self._normalize_value(value)) for field, value in sorted(row.items()))
-            if key in seen:
-                continue
-            seen.add(key)
-            unique_rows.append(row)
-        return unique_rows
-
     def _clean_header(self, header: str) -> str:
         return str(header).strip().strip('"`')
 
     def _format_cell(self, value: Any) -> str:
-        return str(value).replace("|", "\\|").replace("\n", "<br>")
+        return "—" if value is None else str(value).replace("|", "\\|").replace("\n", "<br>")
 
     def _normalize_value(self, value: Any) -> str:
         return str(value).strip().lower()
@@ -917,6 +967,7 @@ class ResultAggregation:
                 sub_question,
                 header_queries,
                 results,
+                subqueries=subqueries,
             )
             try:
                 valid_joint_answer_count = max(

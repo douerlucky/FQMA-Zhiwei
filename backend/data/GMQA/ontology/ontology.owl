@@ -4,442 +4,514 @@
    xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
    xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
 >
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_host_type">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
+    <rdfs:label xml:lang="zh">观察记录</rdfs:label>
+    <rdfs:comment xml:lang="zh">源内记录身份；记录的宿主、方向和证据必须在同一记录上查询。观察不自动等于因果机制。</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Phenotype">
+    <rdfs:comment>An observable characteristic or trait that can be associated with microbiota.</rdfs:comment>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <owl:hasKey rdf:nodeID="N3c6b4c821693461a918873c2eca9bb96"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Drug">
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Intervention"/>
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
+    <rdfs:label>Drug</rdfs:label>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <owl:hasKey rdf:nodeID="N8cf5f9ad6d4f4808a00206e0469db64f"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene">
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
+    <rdfs:label xml:lang="zh">宿主基因</rdfs:label>
+    <rdfs:label>Gene</rdfs:label>
+    <owl:hasKey rdf:nodeID="N09d623cedf3e4cd9ba9d3aae3408e34a"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_drug">
+    <rdfs:comment>Direction-neutral drug intervention observation. Direction-specific increase and decrease properties refine this relation.</rdfs:comment>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Drug"/>
+    <rdfs:label>changes_microbiota_abundance_by_drug</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_gene_expression_by_microbiota">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
+    <rdfs:comment>This inverse axiom is a virtual-graph navigation contract for the same microbiota-gene result rows exposed in opposite directions by the active R2RML mappings. It does not assert an additional causal biological mechanism beyond those mapped observations.</rdfs:comment>
+    <owl:inverseOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#regulates_microbiota_abundance"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:label>changes_gene_expression_by_microbiota</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_throughput">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#result_index">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#increases_microbiota_abundance_by_drug">
+    <rdfs:label>increases_microbiota_abundance_by_drug</rdfs:label>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Drug"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_drug"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName">
+    <rdfs:label xml:lang="zh">肠道微生物</rdfs:label>
+    <rdfs:label>MicrobiotaName</rdfs:label>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <owl:hasKey rdf:nodeID="Nca780bf613b64d3e9d87098455807297"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="N09d623cedf3e4cd9ba9d3aae3408e34a">
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+    <rdf:first rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#gene_symbol"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#host_type">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
+    <rdfs:comment>Host type used in TTL mappings, e.g., human/mouse.</rdfs:comment>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#evidence_reference">
+    <rdfs:subPropertyOf rdf:resource="http://purl.org/dc/terms/references"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdfs:label xml:lang="zh">源证据编号</rdfs:label>
+    <rdfs:comment xml:lang="zh">原 Evidence 值，通常是文献编号；不是置信分数，不仅凭数字就声称已经核验文献。</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#pathway_name">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#association_source">
+    <rdfs:label>association_source</rdfs:label>
+    <rdfs:comment>The source microbiota of the association</rdfs:comment>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#decreases_microbiota_abundance_by_drug">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Drug"/>
+    <rdfs:label>decreases_microbiota_abundance_by_drug</rdfs:label>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_drug"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#result_gene">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#associated_with_phenotype">
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Phenotype"/>
+    <rdfs:comment>The target phenotype of the association</rdfs:comment>
+    <rdfs:label>associated_with_phenotype</rdfs:label>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#has_phenotype_association">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:label>has_phenotype_association</rdfs:label>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#PhenotypeAssociation"/>
+    <rdfs:comment>Links a microbiota entity to a reified phenotype association carrying statistical and experimental qualifiers.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#drug_name">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Drug"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#chebi_id">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#result_microbiota">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_name">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#ncbi_gene_id">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#metabolite_name">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="N3c6b4c821693461a918873c2eca9bb96">
+    <rdf:first rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#phenotype_name"/>
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_food">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Food"/>
+    <rdfs:comment>Direction-neutral food intervention observation. Direction-specific increase and decrease properties refine this relation.</rdfs:comment>
+    <rdfs:label>changes_microbiota_abundance_by_food</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#condition">
+    <rdfs:comment>Experimental condition description</rdfs:comment>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="N8cf5f9ad6d4f4808a00206e0469db64f">
+    <rdf:first rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#drug_name"/>
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="N17ca9be9ea784792a4880c3864666e4c">
+    <rdf:first rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#metabolite_name"/>
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="N15381fed13224a97ad8f491aa3425fc6">
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+    <rdf:first rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#disorder_name"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#regulates_microbiota_abundance">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
+    <rdfs:label>regulates_microbiota_abundance</rdfs:label>
+    <rdfs:comment>Reverse virtual-graph navigation over the mapped microbiota-gene result rows; relation refinements such as increases/decreases select subsets of those rows.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#increases_microbiota_abundance">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#regulates_microbiota_abundance"/>
+    <rdfs:label>increases_microbiota_abundance</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#pvalue">
+    <rdfs:comment>Statistical significance p-value of the association</rdfs:comment>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#float"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#pathway_title">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdfs:label xml:lang="en">Individual pathway annotation title</rdfs:label>
+    <rdfs:comment xml:lang="en">Title of one identifier-delimited pathway annotation. The original pathway_name field retains the complete annotation text of the source row.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#PhenotypeAssociation">
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:comment>Association between microbiota and phenotype with statistical properties</rdfs:comment>
+    <rdfs:label>PhenotypeAssociation</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="N2c8bbe4e089b4f66a452fbedc1b40c0a">
+    <rdf:first rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#efficiency_name"/>
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity">
+    <rdfs:label>HostScopedEntity</rdfs:label>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#decreases_microbiota_abundance">
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:label xml:lang="zh">降低微生物丰度</rdfs:label>
+    <rdfs:label>decreases_microbiota_abundance</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#regulates_microbiota_abundance"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#increases_feed_efficiency">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#FeedEfficiency"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>increases_feed_efficiency</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_metabolite_description">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#decreases_microbiota_abundance_by_food">
+    <rdfs:label>decreases_microbiota_abundance_by_food</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_food"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Food"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#correlatedwith_feed_efficiency">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:label>correlatedwith_feed_efficiency</rdfs:label>
+    <rdfs:label xml:lang="zh">与饲养效率显著相关</rdfs:label>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#FeedEfficiency"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#generates_metabolite">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite"/>
+    <rdfs:label>generates_metabolite</rdfs:label>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#pathway_id">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_metabolite_substrate_name">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#DrugMicrobiotaChangeResult">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#increases_microbiota_abundance_by_food">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Food"/>
+    <rdfs:label>increases_microbiota_abundance_by_food</rdfs:label>
+    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_food"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaGeneChangeResult">
+    <owl:hasKey rdf:parseType="Collection"><rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_index"/></owl:hasKey>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Observation"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#brite_category">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Intervention">
+    <rdfs:label>Intervention</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_description">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#annotation_host_type">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdfs:label xml:lang="en">Host species inferred from the KEGG organism prefix</rdfs:label>
+    <rdfs:comment xml:lang="en">Annotation organism inferred only from recognized KEGG organism prefixes (hsa=human, mmu=mouse).</rdfs:comment>
+  </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#has_association">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
     <rdfs:comment>Connects microbiota to association with phenotype</rdfs:comment>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
     <rdfs:label>has_association</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#alteration_type">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:comment>Alteration direction used in TTL mappings, e.g., increase/decrease. This generic record qualifier intentionally has no global rdfs:domain: the active R2RML mappings attach it to several relation/result record classes. A global multi-domain assertion would mean an OWL intersection and incorrectly reject valid mapped records; the precise owner is therefore resolved from the selected Mapping path.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_evidence">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="N17a2bd6a6f4d4220a833706d28005332">
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+    <rdf:first rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#food_name"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="N417fd6d5ee5e4fccac63bc7766492392">
+    <rdf:first rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#pathway_name"/>
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#throughput">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Food">
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Intervention"/>
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
+    <owl:hasKey rdf:nodeID="N17a2bd6a6f4d4220a833706d28005332"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label>Food</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#phenotype_name">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Phenotype"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaMetaboliteGenerationResult">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#disorder_name">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Disorder"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:nodeID="Nca780bf613b64d3e9d87098455807297">
+    <rdf:first rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_name"/>
+    <rdf:rest rdf:resource="http://www.w3.org/1999/02/22-rdf-syntax-ns#nil"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#network_name">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MetaboliteGeneChangeResult">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#participates_in_pathway">
+    <rdfs:label xml:lang="zh">参与代谢通路</rdfs:label>
+    <rdfs:label>participates_in_pathway</rdfs:label>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#has_expression_observation">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaGeneChangeResult"/>
+    <rdfs:label xml:lang="zh">微生物的基因表达观察</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#food_name">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Food"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#FeedEfficiency">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <owl:hasKey rdf:nodeID="N2c8bbe4e089b4f66a452fbedc1b40c0a"/>
+    <rdfs:label xml:lang="zh">饲养效率表型</rdfs:label>
+    <rdfs:label>FeedEfficiency</rdfs:label>
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Phenotype"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_sequencing_technology">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite">
+    <owl:hasKey rdf:nodeID="N17ca9be9ea784792a4880c3864666e4c"/>
+    <rdfs:comment>A chemical compound produced by metabolic processes.</rdfs:comment>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#evidence_score">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
   </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName">
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_metabolite_index">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_metabolite_host_type">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#efficiency_name">
+    <rdfs:comment>The name/type of feed efficiency measure.</rdfs:comment>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#FeedEfficiency"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#drug_microbiota_index">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology">
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Ontology"/>
+    <owl:versionIRI rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/1.0"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_gene_expression_by_metabolite">
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#FoodMicrobiotaChangeResult">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <owl:hasKey rdf:parseType="Collection">
-      <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_name"/>
-    </owl:hasKey>
-    <rdfs:label>MicrobiotaName</rdfs:label>
-    <rdfs:label xml:lang="zh">肠道微生物</rdfs:label>
   </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#increases_feed_efficiency">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#FeedEfficiency"/>
-    <rdfs:label>increases_feed_efficiency</rdfs:label>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association">
+    <rdfs:comment>Association between entities with properties like pvalue and condition</rdfs:comment>
+    <rdfs:label>Association</rdfs:label>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
   </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#associated_with_phenotype">
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_index">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaGeneChangeResult"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Disorder">
+    <owl:hasKey rdf:nodeID="N15381fed13224a97ad8f491aa3425fc6"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
+    <rdfs:comment>A disease or medical condition that can affect microbiota abundance.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#description">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#pubchem_id">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_experimental_method">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway">
+    <owl:hasKey rdf:nodeID="N417fd6d5ee5e4fccac63bc7766492392"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
+    <rdfs:label xml:lang="zh">代谢通路</rdfs:label>
+    <rdfs:label>KEGGPathway</rdfs:label>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#gene_symbol">
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_metabolite_evidence">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#has_pathway_annotation">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Phenotype"/>
-    <rdfs:comment>The target phenotype of the association</rdfs:comment>
-    <rdfs:label>associated_with_phenotype</rdfs:label>
+    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
+    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
+    <rdfs:label xml:lang="en">has an individual KEGG pathway annotation</rdfs:label>
+    <rdfs:comment xml:lang="en">Annotation reported for one gene-symbol row and one KEGG identifier. Match the organism prefix to the expression record's host when present.</rdfs:comment>
+  </rdf:Description>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#food_microbiota_index">
+    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_disorder">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
     <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Disorder"/>
     <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
   </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#gene_symbol">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_alteration">
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#has_phenotype_association">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#PhenotypeAssociation"/>
-    <rdfs:comment>Links a microbiota entity to a reified phenotype association carrying statistical and experimental qualifiers.</rdfs:comment>
-    <rdfs:label>has_phenotype_association</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#efficiency_name">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#FeedEfficiency"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-    <rdfs:comment>The name/type of feed efficiency measure.</rdfs:comment>
   </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#condition">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
-    <rdfs:comment>Experimental condition description</rdfs:comment>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#FeedEfficiency">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Phenotype"/>
-    <owl:hasKey rdf:parseType="Collection">
-      <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#efficiency_name"/>
-    </owl:hasKey>
-    <rdfs:label>FeedEfficiency</rdfs:label>
-    <rdfs:label xml:lang="zh">饲养效率表型</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_description">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#host_type">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-    <rdfs:comment>Host type used in TTL mappings, e.g., human/mouse.</rdfs:comment>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_gene_expression_by_microbiota">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
-    <owl:inverseOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#regulates_microbiota_abundance"/>
-    <rdfs:label>changes_gene_expression_by_microbiota</rdfs:label>
-    <rdfs:comment>This inverse axiom is a virtual-graph navigation contract for the same microbiota-gene result rows exposed in opposite directions by the active R2RML mappings. It does not assert an additional causal biological mechanism beyond those mapped observations.</rdfs:comment>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_metabolite_index">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <owl:hasKey rdf:parseType="Collection">
-      <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#metabolite_name"/>
-    </owl:hasKey>
-    <rdfs:comment>A chemical compound produced by metabolic processes.</rdfs:comment>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#drug_microbiota_index">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#pvalue">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
-    <rdfs:comment>Statistical significance p-value of the association</rdfs:comment>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#float"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#decreases_microbiota_abundance">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#regulates_microbiota_abundance"/>
-    <rdfs:label>decreases_microbiota_abundance</rdfs:label>
-    <rdfs:label xml:lang="zh">降低微生物丰度</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#increases_microbiota_abundance_by_food">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Food"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_food"/>
-    <rdfs:label>increases_microbiota_abundance_by_food</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#association_source">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:comment>The source microbiota of the association</rdfs:comment>
-    <rdfs:label>association_source</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#ncbi_gene_id">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#participates_in_pathway">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
-    <rdfs:label>participates_in_pathway</rdfs:label>
-    <rdfs:label xml:lang="zh">参与代谢通路</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#alteration_type">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-    <rdfs:comment>Alteration direction used in TTL mappings, e.g., increase/decrease. This generic record qualifier intentionally has no global rdfs:domain: the active R2RML mappings attach it to several relation/result record classes. A global multi-domain assertion would mean an OWL intersection and incorrectly reject valid mapped records; the precise owner is therefore resolved from the selected Mapping path.</rdfs:comment>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_metabolite_host_type">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_index">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_experimental_method">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#metabolite_name">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#hmdb_id">
     <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#disorder_name">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Disorder"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#PhenotypeAssociation">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association"/>
-    <rdfs:comment>Association between microbiota and phenotype with statistical properties</rdfs:comment>
-    <rdfs:label>PhenotypeAssociation</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#phenotype_name">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Phenotype"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#correlatedwith_feed_efficiency">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#FeedEfficiency"/>
-    <rdfs:label>correlatedwith_feed_efficiency</rdfs:label>
-    <rdfs:label xml:lang="zh">与饲养效率显著相关</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Ontology"/>
-    <owl:versionIRI rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/1.0"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaMetaboliteGenerationResult">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Phenotype">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <owl:hasKey rdf:parseType="Collection">
-      <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#phenotype_name"/>
-    </owl:hasKey>
-    <rdfs:comment>An observable characteristic or trait that can be associated with microbiota.</rdfs:comment>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#throughput">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#substrate_name">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Food">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
-    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Intervention"/>
-    <owl:hasKey rdf:parseType="Collection">
-      <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#food_name"/>
-    </owl:hasKey>
-    <rdfs:label>Food</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#regulates_microbiota_abundance">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:label>regulates_microbiota_abundance</rdfs:label>
-    <rdfs:comment>Reverse virtual-graph navigation over the mapped microbiota-gene result rows; relation refinements such as increases/decreases select subsets of those rows.</rdfs:comment>
   </rdf:Description>
   <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#gene_host_type">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
     <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
   </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
-    <owl:hasKey rdf:parseType="Collection">
-      <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#gene_symbol"/>
-    </owl:hasKey>
-    <rdfs:label>Gene</rdfs:label>
-    <rdfs:label xml:lang="zh">宿主基因</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#pathway_name">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
+  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#substrate_name">
     <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_name">
     <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_metabolite_description">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Association">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <rdfs:comment>Association between entities with properties like pvalue and condition</rdfs:comment>
-    <rdfs:label>Association</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_gene_expression_by_metabolite">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#chebi_id">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#drug_name">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Drug"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Drug">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
-    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Intervention"/>
-    <owl:hasKey rdf:parseType="Collection">
-      <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#drug_name"/>
-    </owl:hasKey>
-    <rdfs:label>Drug</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#pubchem_id">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#decreases_microbiota_abundance_by_drug">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Drug"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_drug"/>
-    <rdfs:label>decreases_microbiota_abundance_by_drug</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#brite_category">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#description">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#DrugMicrobiotaChangeResult">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_evidence">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#increases_microbiota_abundance_by_drug">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Drug"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_drug"/>
-    <rdfs:label>increases_microbiota_abundance_by_drug</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#increases_microbiota_abundance">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Gene"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#regulates_microbiota_abundance"/>
-    <rdfs:label>increases_microbiota_abundance</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#food_microbiota_index">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_alteration">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_metabolite_substrate_name">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#generates_metabolite">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite"/>
-    <rdfs:label>generates_metabolite</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#pathway_id">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#food_name">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Food"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <owl:hasKey rdf:parseType="Collection">
-      <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#pathway_name"/>
-    </owl:hasKey>
-    <rdfs:label>KEGGPathway</rdfs:label>
-    <rdfs:label xml:lang="zh">代谢通路</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#decreases_microbiota_abundance_by_food">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Food"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:subPropertyOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_food"/>
-    <rdfs:label>decreases_microbiota_abundance_by_food</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaGeneChangeResult">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_throughput">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_metabolite_evidence">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#hmdb_id">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Metabolite"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MetaboliteGeneChangeResult">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#network_name">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#KEGGPathway"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#FoodMicrobiotaChangeResult">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <rdfs:label>HostScopedEntity</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Intervention">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
-    <rdfs:label>Intervention</rdfs:label>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Disorder">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#Class"/>
-    <rdfs:subClassOf rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#HostScopedEntity"/>
-    <owl:hasKey rdf:parseType="Collection">
-      <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#disorder_name"/>
-    </owl:hasKey>
-    <rdfs:comment>A disease or medical condition that can affect microbiota abundance.</rdfs:comment>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_host_type">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#microbiota_gene_sequencing_technology">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#result_index">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#DatatypeProperty"/>
-    <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_food">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Food"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:label>changes_microbiota_abundance_by_food</rdfs:label>
-    <rdfs:comment>Direction-neutral food intervention observation. Direction-specific increase and decrease properties refine this relation.</rdfs:comment>
-  </rdf:Description>
-  <rdf:Description rdf:about="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#changes_microbiota_abundance_by_drug">
-    <rdf:type rdf:resource="http://www.w3.org/2002/07/owl#ObjectProperty"/>
-    <rdfs:domain rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#Drug"/>
-    <rdfs:range rdf:resource="http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#MicrobiotaName"/>
-    <rdfs:label>changes_microbiota_abundance_by_drug</rdfs:label>
-    <rdfs:comment>Direction-neutral drug intervention observation. Direction-specific increase and decrease properties refine this relation.</rdfs:comment>
   </rdf:Description>
 </rdf:RDF>

@@ -1,0 +1,83 @@
+# Exact record joins and host-scoped entity mappings from FQMA-DA/refactor.
+@prefix gm: <http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology#> .
+@prefix rr: <http://www.w3.org/ns/r2rml#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<urn:zhiwei:gmqa:refactor:ExpressionObservationEntry> rr:logicalTable [ rr:sqlQuery """
+    SELECT HEX(h.relationship) AS microbe_key, r.`index` AS record_index
+    FROM relationship.has_expression_change_results_by_microbiota h
+    JOIN gutmgene.gut_microbiota_gene_change_results r ON h.`index`=r.`index`
+""" ] ;
+    rr:predicateObjectMap [ rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota_gene_result/{record_index}" ] ;
+            rr:predicate gm:has_expression_observation ] ;
+    rr:subjectMap [ rr:class gm:MicrobiotaName ;
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbe_key}" ] .
+
+<urn:zhiwei:gmqa:refactor:ExpressionObservationTargets> rr:logicalTable [ rr:sqlQuery """
+    SELECT r.`index` AS record_index, HEX(h.relationship) AS microbe_key,
+           HEX(h.gene_symbol) AS gene_key, r.host_type AS host_type
+    FROM relationship.has_expression_change_results_by_microbiota h
+    JOIN gutmgene.gut_microbiota_gene_change_results r ON h.`index`=r.`index`
+""" ] ;
+    rr:predicateObjectMap [ rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/gene/{host_type}/{gene_key}" ] ;
+            rr:predicate gm:result_gene ],
+        [ rr:objectMap [ rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbe_key}" ] ;
+            rr:predicate gm:result_microbiota ] ;
+    rr:subjectMap [ rr:class gm:HostScopedEntity,
+                gm:MicrobiotaGeneChangeResult,
+                gm:Observation ;
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota_gene_result/{record_index}" ] .
+
+<urn:zhiwei:gmqa:refactor:GeneFromExpressionMapping> rr:logicalTable [ rr:sqlQuery """SELECT DISTINCT q.`gene_key` AS `gene_key`, q.`gene_symbol` COLLATE utf8mb4_0900_bin AS `gene_symbol`, q.`host_type` COLLATE utf8mb4_0900_bin AS `host_type` FROM (SELECT HEX(h.gene_symbol) AS gene_key, h.gene_symbol, r.host_type
+        FROM relationship.has_expression_change_results_by_microbiota h
+        JOIN gutmgene.gut_microbiota_gene_change_results r ON h.`index` = r.`index`) q""" ] ;
+    rr:predicateObjectMap [ rr:objectMap [ rr:column "gene_symbol" ;
+                    rr:datatype xsd:string ] ;
+            rr:predicate gm:gene_symbol ],
+        [ rr:objectMap [ rr:column "host_type" ;
+                    rr:datatype xsd:string ] ;
+            rr:predicate gm:gene_host_type ] ;
+    rr:subjectMap [ rr:class gm:Gene,
+                gm:HostScopedEntity ;
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/gene/{host_type}/{gene_key}" ] .
+
+<urn:zhiwei:gmqa:refactor:MicrobiotaFromExpressionMapping> rr:logicalTable [ rr:sqlQuery """SELECT DISTINCT q.`microbiota_name` COLLATE utf8mb4_0900_bin AS `microbiota_name`, HEX(q.`microbiota_name`) AS `microbiota_name_iri_key` FROM (SELECT relationship AS microbiota_name, HEX(relationship) AS identity_bytes
+            FROM relationship.has_expression_change_results_by_microbiota) q""" ] ;
+    rr:predicateObjectMap [ rr:objectMap [ rr:column "microbiota_name" ;
+                    rr:datatype xsd:string ] ;
+            rr:predicate gm:microbiota_name ] ;
+    rr:subjectMap [ rr:class gm:MicrobiotaName ;
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota/{microbiota_name_iri_key}" ] .
+
+<urn:zhiwei:gmqa:refactor:MicrobiotaGeneChangeResultMapping> rr:logicalTable [ rr:sqlQuery "SELECT DISTINCT q.`Alteration` COLLATE utf8mb4_0900_bin AS `Alteration`, q.`Evidence` AS `Evidence`, q.`description` COLLATE utf8mb4_0900_bin AS `description`, q.`experimental_method` COLLATE utf8mb4_0900_bin AS `experimental_method`, q.`host_type` COLLATE utf8mb4_0900_bin AS `host_type`, q.`index` AS `index`, q.`sequencing_technology` COLLATE utf8mb4_0900_bin AS `sequencing_technology`, q.`throughput` COLLATE utf8mb4_0900_bin AS `throughput` FROM (SELECT * FROM gutmgene.gut_microbiota_gene_change_results) q" ] ;
+    rr:predicateObjectMap [ rr:objectMap [ rr:column "index" ;
+                    rr:datatype xsd:integer ] ;
+            rr:predicate gm:microbiota_gene_index,
+                gm:result_index ],
+        [ rr:objectMap [ rr:column "host_type" ;
+                    rr:datatype xsd:string ] ;
+            rr:predicate gm:host_type,
+                gm:microbiota_gene_host_type ],
+        [ rr:objectMap [ rr:column "Alteration" ;
+                    rr:datatype xsd:string ] ;
+            rr:predicate gm:alteration_type,
+                gm:microbiota_gene_alteration ],
+        [ rr:objectMap [ rr:column "throughput" ;
+                    rr:datatype xsd:string ] ;
+            rr:predicate gm:microbiota_gene_throughput ],
+        [ rr:objectMap [ rr:column "description" ;
+                    rr:datatype xsd:string ] ;
+            rr:predicate gm:microbiota_gene_description ],
+        [ rr:objectMap [ rr:column "experimental_method" ;
+                    rr:datatype xsd:string ] ;
+            rr:predicate gm:microbiota_gene_experimental_method ],
+        [ rr:objectMap [ rr:column "sequencing_technology" ;
+                    rr:datatype xsd:string ] ;
+            rr:predicate gm:microbiota_gene_sequencing_technology ],
+        [ rr:objectMap [ rr:column "Evidence" ;
+                    rr:datatype xsd:string ] ;
+            rr:predicate gm:evidence_reference ] ;
+    rr:subjectMap [ rr:class gm:HostScopedEntity,
+                gm:MicrobiotaGeneChangeResult,
+                gm:Observation ;
+            rr:template "http://www.semanticweb.org/ontologies/integrated_gut_microbiota_ontology/microbiota_gene_result/{index}" ] .

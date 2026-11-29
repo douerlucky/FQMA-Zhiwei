@@ -3,7 +3,7 @@
   "name": "GMQA 肠道微生物数据源",
   "description": "面向人、小鼠与生猪肠道微生物研究的多源异构数据集。",
   "default_question": "Which microbiota increase after using the drug Metformin?",
-  "test_data_file": "QAsets/pig_microbiota_query_update.json",
+  "test_data_file": "QAsets/GMQA.json",
   "prompt_profile": "GMQA",
   "ontology": {
     "path": "ontology/ontology.owl",
@@ -204,7 +204,11 @@
             "rdf_predicates": [
               "correlatedwith_feed_efficiency"
             ],
-            "direction": "forward"
+            "direction": "forward",
+            "evidence_properties": {
+              "pvalue": "pvalue",
+              "condition": "condition"
+            }
           },
           {
             "types": [
@@ -215,7 +219,11 @@
             "rdf_predicates": [
               "increases_feed_efficiency"
             ],
-            "direction": "forward"
+            "direction": "forward",
+            "evidence_properties": {
+              "pvalue": "pvalue",
+              "condition": "condition"
+            }
           },
           {
             "types": [
@@ -323,13 +331,14 @@
         "endpoint_env": "FQMA_GMQA_ONTOP_KEGG_URL"
       },
       "mappings": [
-        "mapping/postgresql/kegg.ttl"
+        "mapping/postgresql/kegg.ttl",
+        "mapping/postgresql/kegg_annotations.ttl"
       ]
     },
     "postgresql_complete": {
       "engine": "PostgreSQL",
-      "database": "kegg_complete",
-      "display_name": "KEGG Complete",
+      "database": "kegg",
+      "display_name": "KEGG Complete 兼容（基础库四字段）",
       "connection": {
         "host_env": "FQMA_GMQA_POSTGRES_HOST",
         "port_env": "FQMA_GMQA_POSTGRES_PORT",
@@ -341,12 +350,32 @@
       },
       "mappings": [
         {
-          "path": "mapping/custom/postgresql_complete/GMQA_Auto_Mapping.ttl",
-          "name": "GMQA_Auto_Mapping",
+          "path": "mapping/custom/postgresql_complete/kegg_flat_compat.ttl",
+          "name": "KEGG 基础库四字段兼容映射",
+          "active": true,
           "ontology_id": "gmqa__main",
           "mapping_format": "R2RML / Turtle",
           "kind": "custom"
         }
+      ]
+    },
+    "mysql_observations": {
+      "engine": "MySQL",
+      "database": "gutmgene",
+      "display_name": "GutMGene 基因表达观察与文献记录",
+      "routing_priority": 20,
+      "connection": {
+        "host_env": "FQMA_GMQA_MYSQL_HOST",
+        "port_env": "FQMA_GMQA_MYSQL_PORT",
+        "user_env": "FQMA_GMQA_MYSQL_USER",
+        "password_env": "FQMA_GMQA_MYSQL_PASSWORD"
+      },
+      "ontop": {
+        "endpoint_env": "FQMA_GMQA_ONTOP_EXPRESSION_URL",
+        "endpoint": "http://127.0.0.1:18085/sparql"
+      },
+      "mappings": [
+        "mapping/mysql_observations/refactor_expression_observation.ttl"
       ]
     }
   }

@@ -1,0 +1,8 @@
+[Unit]
+Description=Rotate Zhiwei diagnostic logs
+
+[Service]
+Type=oneshot
+WorkingDirectory=@APP_DATA_DIR@
+ExecStart=/usr/sbin/logrotate -s @APP_DATA_DIR@/run/watchdog-logrotate.state @APP_DATA_DIR@/config/zhiwei-logs.conf
+UMask=0077

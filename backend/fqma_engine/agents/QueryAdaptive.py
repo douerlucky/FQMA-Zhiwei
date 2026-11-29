@@ -24,7 +24,8 @@ import sys
 from dataclasses import dataclass
 from typing import List, Dict, Tuple, Any, Set
 
-from rdflib import RDF, URIRef
+from rdflib import BNode, Graph, Literal, Namespace, RDF, URIRef
+from fqma_engine.sparql_lexical import mask_sparql_comments_and_strings
 from rdflib.paths import Path
 from rdflib.plugins.sparql.algebra import translateQuery
 from rdflib.plugins.sparql.parser import parseQuery
@@ -257,6 +258,66 @@ class TTLContentExtractor:
         print("=" * 60 + "\n")
 
     def _parse_single_ttl(self, ttl_path: str, db_name: str) -> Tuple[str, Set[str]]:
+        """Read R2RML terms independent of prefixes, statement order, or layout."""
+        graph = Graph()
+        try:
+            with open(ttl_path, "rb") as stream:
+                graph.parse(file=stream, format="turtle", publicID="https://mapping.invalid/")
+        except Exception as exc:
+            print(f"  ❌ {db_name}: 无法读取 Mapping: {exc}")
+            return self._parse_legacy_ttl(ttl_path, db_name)
+
+        rr = Namespace("http://www.w3.org/ns/r2rml#")
+
+        def local_name(term):
+            return re.split(r"[#/:]", str(term))[-1]
+
+        mappings = []
+        names = set()
+        for triples_map, table in graph.subject_objects(rr.logicalTable):
+            properties = []
+            for pom in graph.objects(triples_map, rr.predicateObjectMap):
+                predicates = list(graph.objects(pom, rr.predicate))
+                predicates.extend(
+                    fixed for pred_map in graph.objects(pom, rr.predicateMap)
+                    for fixed in graph.objects(pred_map, rr.constant)
+                )
+                objects = list(graph.objects(pom, rr.object))
+                object_maps = list(graph.objects(pom, rr.objectMap))
+                is_object = any(isinstance(obj, URIRef) for obj in objects)
+                for obj in object_maps:
+                    term_type = graph.value(obj, rr.termType)
+                    if term_type is not None:
+                        is_object |= term_type in (rr.IRI, rr.BlankNode)
+                    else:
+                        is_object |= (
+                            graph.value(obj, rr.parentTriplesMap) is not None
+                            or graph.value(obj, rr.template) is not None
+                            or isinstance(graph.value(obj, rr.constant), URIRef)
+                        )
+                for predicate in predicates:
+                    if isinstance(predicate, URIRef):
+                        name = local_name(predicate)
+                        names.add(name)
+                        properties.append({"name": name, "type": "ObjectProperty" if is_object else "DatatypeProperty"})
+
+            record = {"predicates": properties}
+            table_name = graph.value(table, rr.tableName)
+            if table_name is not None:
+                record["table"] = str(table_name)
+            classes = {
+                local_name(rdf_class)
+                for subject_map in graph.objects(triples_map, rr.subjectMap)
+                for rdf_class in graph.objects(subject_map, rr["class"])
+            }
+            if classes:
+                mappings.extend(dict(record, **{"class": cls}) for cls in sorted(classes))
+            else:
+                mappings.append(record)
+        print(f"  ✅ {db_name}: {len(names)} 个有真实映射的谓词")
+        return self._format_mappings_for_llm(db_name, mappings), names
+
+    def _parse_legacy_ttl(self, ttl_path: str, db_name: str) -> Tuple[str, Set[str]]:
         """
         解析单个TTL文件，提取结构化映射信息
 
@@ -1008,6 +1069,19 @@ class ConvertedTargetQuery:
     ontop_url: str = ""
 
 
+class ExecutedRows(list):
+    """The logical result and the statement from the same adapter invocation."""
+
+    def __init__(self, rows, engine, statement, provenance="executed"):
+        super().__init__(rows)
+        self.native_query = {
+            "engine": engine.lower(),
+            "language": "Cypher" if engine == "Neo4j" else "SQL",
+            "text": statement,
+            "provenance": provenance,
+        } if statement else None
+
+
 class SubQueryExecutor:
     """
     子查询执行器
@@ -1105,6 +1179,75 @@ class SubQueryExecutor:
         except Exception as exc:
             raise RuntimeError(f"{config.describe_database_source(source_key)} 转换失败: {exc}") from exc
 
+    def relationship_source_records(self, source_key: str, native_query: str):
+        """Read source rows for one registered edge in a compiler-generated Cypher BGP."""
+        database = config.DATASET_CONFIG["databases"].get(source_key, {})
+        if database.get("engine") != "Neo4j":
+            return None
+        schema = database.get("native_schema", {})
+        identifier = r"[A-Za-z_]\w*"
+        node = rf"\(({identifier}):({identifier})\)"
+        edge_type = rf"({identifier}(?:\|{identifier})*)"
+        edge = re.fullmatch(
+            rf"MATCH {node}(?P<left><-|-)\[(?P<edge_var>{identifier})?:{edge_type}\](?P<right>->|-){node}"
+            rf"(?:\nWHERE (?P<condition>[^\n]+))?\nRETURN (?:DISTINCT )?(?P<projection>[^\n]+)",
+            native_query.strip(),
+        )
+        if not edge:
+            return None
+        left_var, left_label, left_arrow, edge_var, types, right_arrow, right_var, right_label, where, projection = edge.groups()
+        if (left_arrow, right_arrow) == ("-", "->"):
+            source, target = (left_var, left_label), (right_var, right_label)
+        elif (left_arrow, right_arrow) == ("<-", "-"):
+            source, target = (right_var, right_label), (left_var, left_label)
+        else:
+            return None
+        # Only a registered record can widen the audit view of a direct edge.
+        attributes = []
+        for section, field in (("relationships", "evidence_properties"),
+                               ("relationship_entities", "rdf_properties")):
+            for spec in schema.get(section, []):
+                if (spec.get("source_label") == source[1] and spec.get("target_label") == target[1]
+                    and set(spec.get("types", [])) == set(types.split("|"))
+                    and isinstance(spec.get(field), dict)):
+                    attributes.append(spec[field])
+        if not attributes or any(item != attributes[0] for item in attributes[1:]):
+            return None
+        attrs = attributes[0]
+        if any(not re.fullmatch(identifier, key) or not re.fullmatch(identifier, value) for key, value in attrs.items()):
+            raise ValueError("Graph evidence requires declared Neo4j property identifiers")
+        rel = edge_var or "fqma_record"
+        if edge_var in (source[0], target[0]):
+            return None
+        while rel in (source[0], target[0]):
+            rel += "_"
+        src_id = schema["labels"][source[1]]["identity"]
+        dst_id = schema["labels"][target[1]]["identity"]
+        if not re.fullmatch(identifier, src_id) or not re.fullmatch(identifier, dst_id):
+            raise ValueError("Graph evidence requires declared endpoint identity properties")
+        terms = {
+            "source_identity": f"{source[0]}.{src_id}",
+            "relationship_type": f"type({rel})",
+            "target_identity": f"{target[0]}.{dst_id}",
+        }
+        if set(attrs) & terms.keys():
+            raise ValueError("Graph evidence properties conflict with endpoint columns")
+        terms.update({key: f"{rel}.{value}" for key, value in attrs.items()})
+        aliases = {}
+        for piece in projection.split(","):
+            item = re.fullmatch(rf"\s*({identifier}\.{identifier}) AS ({identifier})\s*", piece)
+            if not item:
+                return None
+            for key in ("source_identity", "target_identity"):
+                if item[1] == terms[key]:
+                    aliases[key] = item[2]
+        query = f"MATCH ({source[0]}:{source[1]})-[{rel}:{types}]->({target[0]}:{target[1]})"
+        if where:
+            query += f"\nWHERE {where}"
+        query += "\nRETURN " + ", ".join(f"{value} AS {key}" for key, value in terms.items())
+        rows = self.execute_in_database(query, source_key)
+        return {"columns": list(terms), "rows": rows, "query": query, "identity_bindings": aliases}
+
     def display_query_for_execution(
         self,
         execution_query: str,
@@ -1170,7 +1313,7 @@ class SubQueryExecutor:
                 )
                 result = executor.execute_query(converted_query)
                 print(f"Neo4j 返回: {len(result)} 条；预览: {result[:5]}")
-                return result
+                return ExecutedRows(result, engine, converted_query)
             if execution_adapter == "ontop":
                 # SPARQL 完整保留：语义约束由本体、Mapping 和提示词共同保证，
                 # 执行器不针对某个数据集、实体或属性重写查询。
@@ -1182,9 +1325,10 @@ class SubQueryExecutor:
                     min(config.ONTOP_TIMEOUT_SECONDS, effective_timeout),
                 )
                 try:
-                    result = client.execute_select(ontop_query).rows
+                    response = client.execute_select(ontop_query)
+                    result = response.rows
                     print(f"Ontop({source_key}) 返回: {len(result)} 条记录")
-                    return result
+                    return ExecutedRows(result, engine, getattr(response, "native_sql", None), "reformulated")
                 except OntopClientError as ontop_error:
                     # Ontop is an execution adapter, not the semantic source
                     # of truth.  If it is unavailable or times out, compile
@@ -1210,7 +1354,7 @@ class SubQueryExecutor:
                 )
                 result = executor.execute_query(converted_query)
                 print(f"MySQL 返回: {len(result)} 条；预览: {result[:5]}")
-                return result
+                return ExecutedRows(result, engine, converted_query)
 
             if engine == "PostgreSQL":
                 executor = PostgreQueryExecutor(
@@ -1220,7 +1364,7 @@ class SubQueryExecutor:
                 )
                 result = executor.execute_query(converted_query)
                 print(f"PostgreSQL 返回: {len(result)} 条；预览: {result[:5]}")
-                return result
+                return ExecutedRows(result, engine, converted_query)
 
             raise RuntimeError(f"无法识别的数据库类型: {engine}")
 
@@ -1526,6 +1670,90 @@ class SubQueryExecutor:
                 return matches[0]
         return 0 if len(projection_columns) == 1 else None
 
+    def _materialize_dependency_values(
+        self, query, results_by_id, projections_by_id, handoffs_by_id
+    ):
+        """Seed OPTIONAL branches and preserve correlations between upstream columns."""
+        masked = mask_sparql_comments_and_strings(query)
+        where = re.search(r"\bWHERE\s*\{", masked, re.IGNORECASE)
+        if not where:
+            return query
+        pattern = re.compile(
+            r"\bFILTER\s*\(\s*\?(\w+)\s+IN\s*\(\s*<<SUBQUERY_(\d+)>>\s*\)\s*\)",
+            re.IGNORECASE,
+        )
+        groups = {}
+        for match in pattern.finditer(masked, where.end()):
+            before = masked[where.end():match.start()]
+            if before.count("{") == before.count("}"):
+                groups.setdefault(int(match[2]), []).append(match)
+
+        removals = []
+        tables = []
+        optional = re.search(r"\bOPTIONAL\s*\{", masked, re.IGNORECASE)
+        for subquery_id, matches in groups.items():
+            variables = list(dict.fromkeys(match[1] for match in matches))
+            if len(variables) == 1 and not optional:
+                continue
+            columns = projections_by_id.get(subquery_id) or []
+            if not columns:
+                continue
+            keys = [self._binding_name(col) for col in columns]
+            identity = handoffs_by_id.get(subquery_id)
+            handoff_indices = [i for i, key in enumerate(keys) if identity and key == self._binding_name(identity)]
+            handoff_index = handoff_indices[0] if len(handoff_indices) == 1 else None
+            indices = []
+            for var in variables:
+                exact = [i for i, key in enumerate(keys) if key == self._binding_name(var)]
+                if len(variables) == 1 and handoff_index is not None:
+                    indices.append(handoff_index)
+                elif len(exact) == 1:
+                    indices.append(exact[0])
+                elif not exact and handoff_index is not None:
+                    indices.append(handoff_index)
+                elif not exact and len(variables) == len(columns) == 1:
+                    indices.append(0)
+                else:
+                    break
+            if len(indices) != len(variables) or len(indices) != len(set(indices)):
+                raise ValueError(f"子查询 {subquery_id} 的关联列 {variables} 无法唯一匹配上游 SELECT {columns}")
+
+            tuples = {}
+            primary = handoff_index if handoff_index in indices else indices[0]
+            for row in results_by_id.get(subquery_id, []):
+                if len(row) <= max(indices):
+                    raise ValueError(f"子查询 {subquery_id} 的结果宽度与 SELECT 投影不一致")
+                if row[primary] is None or row[primary] == "":
+                    continue
+                terms = tuple(self._sparql_value(row[i]) if row[i] is not None else "UNDEF" for i in indices)
+                tuples[terms] = None
+            header = " ".join("?" + v for v in variables)
+            body = " ".join("(" + " ".join(values) + ")" for values in tuples)
+            tables.append(f"VALUES ({header}) {{ {body} }}" if tuples else "FILTER (1 = 0)")
+            removals.extend((m.start(), m.end()) for m in matches)
+
+        for start, end in sorted(removals, reverse=True):
+            query = query[:start] + query[end:]
+        if tables:
+            query = query[:where.end()] + "\n" + "\n".join(tables) + "\n" + query[where.end():]
+        return query
+
+    @staticmethod
+    def _binding_name(name):
+        return re.sub(r"[^a-z0-9]+", "", str(name).lstrip("?").casefold())
+
+    @staticmethod
+    def _sparql_value(value):
+        term = getattr(value, "rdf_term", None)
+        if isinstance(term, BNode):
+            raise ValueError("空白节点不能作为跨数据源绑定传递")
+        if term is not None:
+            return term.n3()
+        if isinstance(value, str):
+            escaped = value.replace("\\", "\\\\").replace("'", "\\'").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t")
+            return "'" + escaped + "'"
+        return Literal(value).n3()
+
     def replace_placeholders(
         self,
         query: str,
@@ -1549,8 +1777,13 @@ class SubQueryExecutor:
             print("查询中没有占位符，直接返回原查询")
             return query
 
-        result_query = query
-        placeholders = self.extract_placeholders(query)
+        is_sparql = bool(re.search(r"\bWHERE\s*\{", mask_sparql_comments_and_strings(query), re.I))
+        result_query = (
+            self._materialize_dependency_values(
+                query, subquery_results, subquery_projection_columns or {}, subquery_handoff_projection_columns or {}
+            ) if is_sparql else query
+        )
+        placeholders = self.extract_placeholders(mask_sparql_comments_and_strings(result_query) if is_sparql else result_query)
 
         for placeholder_text, subquery_num in placeholders:
             print(f"\n处理占位符: {placeholder_text} (子查询编号: {subquery_num})")
@@ -1604,19 +1837,21 @@ class SubQueryExecutor:
                     placeholder_text
                 ).search(result_query)
             )
-            formatted_results = self.format_subquery_results(
-                results,
-                as_list_literal=use_list_literal,
-                column_index=column_index,
-            )
+            if is_sparql:
+                formatted_results = ", ".join(self._sparql_value(value) for value in effective_values)
+            else:
+                formatted_results = self.format_subquery_results(
+                    results, as_list_literal=use_list_literal, column_index=column_index,
+                )
             print(f"格式化后的结果: {formatted_results}")
 
             old_query = result_query
-            result_query = self._replace_placeholder_in_query(
-                result_query,
-                placeholder_text,
-                formatted_results,
-            )
+            if is_sparql:
+                offsets = [match.start() for match in re.finditer(re.escape(placeholder_text), mask_sparql_comments_and_strings(result_query))]
+                for offset in reversed(offsets):
+                    result_query = result_query[:offset] + formatted_results + result_query[offset + len(placeholder_text):]
+            else:
+                result_query = self._replace_placeholder_in_query(result_query, placeholder_text, formatted_results)
             print(f"替换前: {old_query}")
             print(f"替换后: {result_query}")
 

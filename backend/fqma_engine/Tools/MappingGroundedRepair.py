@@ -2407,6 +2407,135 @@ class MappingGroundedRepair:
             index += 1
         return "".join(output)
 
+    def _split_self_bound_dependency_key(
+        self, sparql: str, target: str, class_uri: URIRef, key: URIRef, prefixes: dict
+    ) -> str | None:
+        """Split resource positions from a self-bound scalar key in a flat BGP."""
+        structural = mask_sparql_comments_and_strings(sparql)
+        if structural.count("{") != 1 or structural.count("}") != 1:
+            return None
+        if key not in self.datatype_properties or self.class_key_properties.get(class_uri) != {key}:
+            return None
+        start = structural.index("{") + 1
+        end = structural.index("}", start)
+        body = structural[start:end]
+        # Keep the public variable, its aliases and its scalar constraints.
+        # Only explicitly typed RDF-resource positions may receive a new name.
+        excluded = set()
+        for match in re.finditer(r"\bFILTER\s*\(", body, re.IGNORECASE):
+            depth = 1
+            pos = match.end()
+            while depth and pos < len(body):
+                depth += (body[pos] == "(") - (body[pos] == ")")
+                pos += 1
+            if depth:
+                return None
+            if re.search(r"\b(?:isIRI|isURI|sameTerm)\s*\(", body[match.start():pos], re.IGNORECASE):
+                return None
+            excluded.update(range(match.start(), pos))
+        graph = "".join(" " if pos in excluded else ch for pos, ch in enumerate(body))
+        var = r"\?[A-Za-z_]\w*"
+        name = r"(?:<[^<>\s]+>|[A-Za-z_][\w.-]*:[\w.-]+)"
+        triple = re.compile(rf"(?P<s>{var})\s+(?P<p>a|{name})\s+(?P<o>{var}|{name})\s*\.")
+        resource, scalar, types = set(), set(), set()
+        self_bindings = 0
+        for m in triple.finditer(graph):
+            subject, predicate, obj = m.group("s", "p", "o")
+            if target not in (subject, obj):
+                continue
+            pred = RDF.type if predicate == "a" else self._expand_term(predicate, prefixes)
+            if pred is None:
+                return None
+            if subject == target:
+                resource.add(m.span("s"))
+                if pred == RDF.type:
+                    types.add(self._expand_term(obj, prefixes))
+            if obj != target:
+                continue
+            if subject == target and pred == key:
+                scalar.add(m.span("o"))
+                self_bindings += 1
+            elif (pred, RDF.type, OWL.ObjectProperty) in self.ontology:
+                resource.add(m.span("o"))
+            else:
+                return None
+        occurrences = {m.span() for m in re.finditer(re.escape(target) + r"(?!\w)", graph)}
+        if self_bindings != 1 or types != {class_uri} or occurrences != resource | scalar:
+            return None
+        occupied = set(re.findall(var, structural))
+        fresh = "?__fqma_dependency_resource"
+        suffix = 2
+        while fresh in occupied:
+            fresh = f"?__fqma_dependency_resource_{suffix}"
+            suffix += 1
+        for left, right in sorted(resource, reverse=True):
+            sparql = sparql[:start + left] + fresh + sparql[start + right:]
+        return sparql
+
+    def _bind_colliding_handoff_key(
+        self, sparql: str, match: re.Match, class_uri: URIRef, key: URIRef, prefixes: dict
+    ) -> str | None:
+        """Keep the public scalar column when its name was reused for the RDF node."""
+        target = match["target"]
+        if key not in self.datatype_properties or self.class_key_properties.get(class_uri) != {key}:
+            return None
+        structural = mask_sparql_comments_and_strings(sparql)
+        outer = self._outer_bgp_offsets(structural)
+        if match.start() not in outer or re.search(r"\b(?:UNION|MINUS|SERVICE|EXISTS|GRAPH)\b", structural, re.I):
+            return None
+        body_start = structural.index("{") + 1
+        if re.search(r"\b(?:SELECT|ASK|CONSTRUCT|DESCRIBE)\b", structural[body_start:], re.I):
+            return None
+        var = r"\?[A-Za-z_]\w*"
+        term = r"(?:<[^<>\s]+>|[A-Za-z_][\w.-]*:[\w.-]+)"
+        triple = re.compile(rf"(?P<s>{var})\s+(?P<p>a|{term})\s+(?P<o>{var}|{term})\s*\.")
+        resources = set()
+        key_objects = []
+        types = set()
+        for t in triple.finditer(structural, body_start):
+            if target not in (t["s"], t["o"]):
+                continue
+            if t.start() not in outer:
+                return None
+            predicate = RDF.type if t["p"] == "a" else self._expand_term(t["p"], prefixes)
+            if t["s"] == target:
+                resources.add(t.span("s"))
+                if predicate == RDF.type:
+                    types.add(self._expand_term(t["o"], prefixes))
+                elif predicate == key:
+                    key_objects.append(t["o"])
+            if t["o"] == target:
+                if (predicate, RDF.type, OWL.ObjectProperty) not in self.ontology:
+                    return None
+                resources.add(t.span("o"))
+        occurrences = {m.span() for m in re.compile(re.escape(target) + r"(?!\w)").finditer(structural, body_start)}
+        if types != {class_uri} or len(key_objects) > 1 or occurrences != resources | {match.span("target")}:
+            return None
+        occupied = set(re.findall(var, structural))
+        fresh = "?__fqma_dependency_resource"
+        index = 2
+        while fresh in occupied:
+            fresh = f"?__fqma_dependency_resource_{index}"
+            index += 1
+        if key_objects:
+            # The key already has a scalar name, possibly used elsewhere in
+            # this query. Bind the public projection to the very same value.
+            value = key_objects[0]
+            if not value.startswith("?"):
+                return None
+            binding = f"BIND({value} AS {target})"
+        else:
+            binding = f"{fresh} {self._term_token(key, prefixes)} {target} ."
+        # Put BIND after the triples that produce its input. FILTER is
+        # evaluated over the complete enclosing group independent of order.
+        closing = self._outer_graph_closing_brace(sparql)
+        if closing < match.end():
+            return None
+        rewritten = sparql[:closing] + f"\n  {binding}\n" + sparql[closing:]
+        for start, end in sorted(resources, reverse=True):
+            rewritten = rewritten[:start] + fresh + rewritten[end:]
+        return rewritten
+
     def align_dependency_identity(
         self,
         sparql: str,
@@ -2452,7 +2581,7 @@ class MappingGroundedRepair:
         )
         current_triples = list(triple_pattern.finditer(sparql))
 
-        for filter_match in placeholder_pattern.finditer(sparql):
+        for filter_match in placeholder_pattern.finditer(mask_sparql_comments_and_strings(sparql)):
             dependency = by_id.get(filter_match.group("dependency"))
             if dependency is None:
                 continue
@@ -2538,7 +2667,7 @@ class MappingGroundedRepair:
                     upstream_identity_variable, set()
                 )
             target_classes = current_classes.get(filter_match.group("target"), set())
-            if len(source_classes) != 1 or source_classes != target_classes:
+            if len(source_classes) != 1:
                 continue
             class_uri = next(iter(source_classes))
             identity_predicates = {
@@ -2552,6 +2681,26 @@ class MappingGroundedRepair:
             identity_predicate = next(iter(identity_predicates))
 
             target_variable = filter_match.group("target")
+            if any(
+                triple.group("subject") == target_variable == triple.group("object")
+                and self._expand_term(triple.group("predicate"), prefixes) == identity_predicate
+                for triple in current_triples
+            ):
+                split = self._split_self_bound_dependency_key(
+                    sparql, target_variable, class_uri, identity_predicate, prefixes
+                )
+                if split is not None:
+                    return split, "按上游标量映射与 OWL 唯一键，将复用同名变量的 RDF 资源与标量身份分开"
+                continue
+            if target_classes != source_classes:
+                continue
+            if target_variable == upstream_identity_variable and upstream_has_multiple_columns:
+                split = self._bind_colliding_handoff_key(
+                    sparql, filter_match, class_uri, identity_predicate, prefixes
+                )
+                if split is not None:
+                    return split, "按上游交接类的唯一映射键绑定标量列，保留下游独立的实体变量"
+                continue
             identity_variable = None
             for triple in current_triples:
                 if triple.group("subject") != target_variable:
@@ -2607,6 +2756,22 @@ class MappingGroundedRepair:
 
             start, end = filter_match.span("target")
             rewritten = rewritten[:start] + identity_variable + rewritten[end:]
+            if target_variable == upstream_identity_variable and identity_variable != target_variable:
+                # The projected name came from the upstream scalar key. Using
+                # that name for the RDF subject in this step would expose its
+                # internal IRI alongside the actual cross-source identifier.
+                header = re.search(
+                    r"\bSELECT\s+(?:(?:DISTINCT|REDUCED)\s+)?"
+                    r"(?P<fields>(?:\?[A-Za-z_]\w*\s+)+)WHERE\b",
+                    mask_sparql_comments_and_strings(rewritten),
+                    re.IGNORECASE,
+                )
+                if header and target_variable in header["fields"].split():
+                    fields = [identity_variable if v == target_variable else v
+                              for v in header["fields"].split()]
+                    rewritten = (rewritten[:header.start("fields")]
+                                 + " ".join(dict.fromkeys(fields)) + " "
+                                 + rewritten[header.end("fields"):])
             if rename_identity_to_handoff_projection:
                 # A pre-existing mapped identity binding may use a local name
                 # that differs from the selected upstream hand-off column.  Alpha-renaming
